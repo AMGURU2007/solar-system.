@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solar System Explorer — Photorealistic 3D</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="scene-container" class="scene-container" aria-label="Interactive 3D Solar System"></div>
+  <div id="labels-layer" class="labels-layer" aria-hidden="true"></div>
+
+  <!-- Minimal Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="loader-ring"></div>
+    <div id="loading-status" class="loader-sub">Loading 2K textures…</div>
+  </div>
+
+  <!-- Always-Visible Two-Row Floating Bottom Dock -->
+  <nav id="bottom-dock" class="bottom-dock" aria-label="Solar system controls">
+    <!-- Row 1: Planet Quick-Jump Bar (10 Bodies) -->
+    <div id="body-dock" class="dock-row dock-bodies" role="group" aria-label="Jump to celestial body"></div>
+
+    <!-- Row 2: Controls & Demo Tools -->
+    <div class="dock-row dock-tools" role="group" aria-label="Simulation and camera tools">
+      <button id="btn-play-pause" type="button" class="tool-pill active" title="Play / Pause (Space)">
+        <svg id="icon-pause" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <svg id="icon-play" class="hidden" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>
+        <span id="play-label">Pause</span>
+      </button>
+
+      <button id="btn-speed" type="button" class="tool-pill" title="Cycle orbital speed (0.5x → 1x → 2.5x)">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 14l4-4"/><circle cx="12" cy="14" r="8"/></svg>
+        <span id="speed-label">1×</span>
+      </button>
+
+      <button id="btn-toggle-orbits" type="button" class="tool-pill active" title="Toggle orbital rings (O)">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-22 12 12)"/></svg>
+        <span>Orbits</span>
+      </button>
+
+      <button id="btn-toggle-labels" type="button" class="tool-pill active" title="Toggle labels (L)">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>
+        <span>Labels</span>
+      </button>
+
+      <button id="btn-view-mode" type="button" class="tool-pill" title="Switch 3D / Top-Down orbital view">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
+        <span id="view-label">3D View</span>
+      </button>
+
+      <button id="btn-scale-mode" type="button" class="tool-pill" title="Switch Visual / True Size scale">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="12" r="2.5"/><circle cx="16.5" cy="12" r="5"/></svg>
+        <span id="scale-label">Visual</span>
+      </button>
+
+      <button id="btn-auto-tour" type="button" class="tool-pill" title="Hands-free guided tour (Sun → Neptune)">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <span id="tour-label">Auto-Tour</span>
+      </button>
+
+      <button id="btn-reset-cam" type="button" class="tool-pill" title="Reset Full Solar System view (R / Esc)">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>Reset</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Right-Side Clean Scrollable Explainer Panel (Zero Thumbnail, Zero Overlap) -->
+  <aside id="info-panel" class="info-panel" aria-label="Celestial body details" aria-hidden="true">
+    <div class="panel-header">
+      <div class="panel-heading-group">
+        <span id="panel-class" class="panel-badge">Terrestrial Planet</span>
+        <h1 id="panel-title" class="panel-title">Earth</h1>
+        <p id="panel-tagline" class="panel-tagline">The Blue Marble</p>
+      </div>
+      <div class="panel-header-actions">
+        <button id="btn-close-panel" type="button" class="icon-close" title="Close (Esc)" aria-label="Close panel">×</button>
+      </div>
+    </div>
+
+    <button id="btn-back-system" type="button" class="btn-back-system">← Back to Solar System</button>
+
+    <div class="panel-scroll">
+      <p id="panel-overview" class="panel-overview"></p>
+
+      <div class="panel-section-label">Key Facts</div>
+      <div id="panel-specs" class="specs-grid"></div>
+
+      <div class="panel-section-label">Atmosphere &amp; Surface</div>
+      <div id="panel-atmo" class="atmo-list"></div>
+
+      <div class="panel-section-label">Notable Space Missions</div>
+      <div id="panel-missions" class="missions-list"></div>
+
+      <button id="btn-moon-link" type="button" class="btn-moon-link hidden">Inspect Moon →</button>
+    </div>
+
+    <div class="panel-footer">
+      <button id="btn-prev-body" type="button" class="btn-nav-sm" title="Previous (←)">‹ Prev</button>
+      <button id="btn-next-body" type="button" class="btn-nav-sm" title="Next (→)">Next ›</button>
+    </div>
+  </aside>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+/* ==========================================================================
+   SOLAR SYSTEM EXPLORER — Responsive Overrides (Mobile / Tablet / Desktop)
+   ========================================================================== */
+
+@media (max-width: 1199.98px) {
+  .record-breakers-grid { grid-template-columns: repeat(3, 1fr); }
+  .explorer-quick-strip { display: none; }
+}
+
+@media (max-width: 991.98px) {
+  .hero-sun-orb { width: 390px; height: 390px; top: -150px; right: -150px; }
+  .compare-bars-grid { grid-template-columns: 1fr; }
+  .details-dashboard { padding: 1rem; }
+
+  .hud-speed-card { width: 220px; bottom: 72px; left: 12px; padding: 0.7rem; }
+
+  .telemetry-drawer {
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-width: none;
+    max-height: 58vh;
+    transform: translateY(calc(100% + 28px));
+  }
+  .telemetry-drawer.open { transform: translateY(0); }
+}
+
+@media (max-width: 767.98px) {
+  .hero-header, .hero-footer { padding: 0.85rem 1rem; }
+  .hero-sun-orb { width: 300px; height: 300px; top: -120px; right: -120px; }
+  .hero-title-ref { letter-spacing: 0.1em; }
+  .brand-lockup span { font-size: 0.74rem; }
+
+  .explorer-topbar { padding: 0.65rem 0.8rem; }
+  .explorer-brand-title { font-size: 0.78rem; }
+  .looking-at-pill { top: 62px; font-size: 0.72rem; padding: 0.3rem 0.85rem; }
+
+  .hud-speed-card { display: none; }
+  .hud-bottom-dock {
+    bottom: 12px;
+    max-width: calc(100vw - 24px);
+    overflow-x: auto;
+    padding: 0.32rem;
+    gap: 0.28rem;
+  }
+  .dock-pill { padding: 0.34rem 0.62rem; font-size: 0.68rem; }
+
+  .hud-right-stack { right: 12px; bottom: 70px; }
+  .hud-action-chip span { display: none; }
+
+  .subpage-header { padding: 0.75rem 1rem; }
+  .subpage-title { font-size: 0.84rem; letter-spacing: 0.1em; }
+  .back-chip-btn span { display: none; }
+
+  .key-stats-grid,
+  .quiz-options-grid,
+  .help-grid,
+  .orbit-telemetry-grid,
+  .arch-grid { grid-template-columns: 1fr; }
+
+  .record-breakers-grid { grid-template-columns: repeat(2, 1fr); }
+  .compare-world-card { flex-direction: column; text-align: center; }
+  .quiz-meta-stats { gap: 0.5rem; }
+  .quiz-stat-box strong { font-size: 1.1rem; }
+  .credits-row { flex-direction: column; gap: 0.12rem; }
+  .credits-row strong { text-align: left; }
+}
+
+@media (max-width: 479.98px) {
+  .hero-cta-group { flex-direction: column; width: 100%; }
+  .cta-pill-btn, .cta-secondary-pill { width: 100%; }
+  .detail-thumbnails-row { gap: 0.45rem; }
+  .detail-thumb-btn canvas { height: 60px; }
+}

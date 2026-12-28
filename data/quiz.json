@@ -1,0 +1,183 @@
+{
+  "title": "Solar System Explorer Mastery Quiz",
+  "version": "1.0",
+  "questions": [
+    {
+      "id": 1,
+      "category": "Sun & Energy",
+      "difficulty": "Easy",
+      "question": "Approximately what percentage of the Solar System's total mass is contained in the Sun?",
+      "options": ["75.2%", "89.4%", "99.86%", "50.0%"],
+      "answerIndex": 2,
+      "explanation": "The Sun contains an astonishing 99.86% of the entire mass of our Solar System, binding every planet, moon, asteroid, and comet in orbit."
+    },
+    {
+      "id": 2,
+      "category": "Rocky Worlds",
+      "difficulty": "Easy",
+      "question": "Which planet is the hottest in our Solar System due to a runaway greenhouse effect?",
+      "options": ["Mercury", "Venus", "Mars", "Jupiter"],
+      "answerIndex": 1,
+      "explanation": "Although Mercury is closer to the Sun, Venus averages 464 °C because its thick CO₂ atmosphere traps thermal radiation like a planetary oven."
+    },
+    {
+      "id": 3,
+      "category": "Orbits & Physics",
+      "difficulty": "Medium",
+      "question": "Which two planets exhibit retrograde (backwards) or extreme sideways rotation compared to Earth?",
+      "options": ["Mars and Mercury", "Jupiter and Saturn", "Venus and Uranus", "Neptune and Earth"],
+      "answerIndex": 2,
+      "explanation": "Venus spins backwards with a 177.4° axial tilt, while Uranus rolls nearly flat on its side at 97.8°—both likely reshaped by ancient giant impacts."
+    },
+    {
+      "id": 4,
+      "category": "Gas & Ice Giants",
+      "difficulty": "Easy",
+      "question": "Which planet has the shortest day (fastest rotation speed) in our Solar System?",
+      "options": ["Earth", "Saturn", "Jupiter", "Neptune"],
+      "answerIndex": 2,
+      "explanation": "Despite being the largest planet, Jupiter spins once on its axis in just 9 hours and 55 minutes, visibly flattening its poles."
+    },
+    {
+      "id": 5,
+      "category": "Gas & Ice Giants",
+      "difficulty": "Medium",
+      "question": "Which planet has an average density lower than liquid water (0.69 g/cm³)?",
+      "options": ["Jupiter", "Saturn", "Uranus", "Neptune"],
+      "answerIndex": 1,
+      "explanation": "Saturn's mean density is only 0.69 g/cm³ because it is mostly composed of lightweight hydrogen and helium gases."
+    },
+    {
+      "id": 6,
+      "category": "Rocky Worlds",
+      "difficulty": "Easy",
+      "question": "What is the name of the tallest known volcano in the Solar System, located on Mars?",
+      "options": ["Mauna Kea", "Maxwell Montes", "Olympus Mons", "Valles Marineris"],
+      "answerIndex": 2,
+      "explanation": "Olympus Mons stands 21.9 km high—nearly 2.5 times Mount Everest's elevation—on the Martian Tharsis plateau."
+    },
+    {
+      "id": 7,
+      "category": "Orbits & Physics",
+      "difficulty": "Medium",
+      "question": "What primarily causes the four distinct seasons on Earth?",
+      "options": [
+        "Changing distance from the Sun",
+        "Earth's 23.44° axial tilt",
+        "The Moon blocking sunlight",
+        "Solar flares every 3 months"
+      ],
+      "answerIndex": 1,
+      "explanation": "Earth's 23.44° axial tilt changes the angle and duration of sunlight striking each hemisphere as it revolves around the Sun."
+    },
+    {
+      "id": 8,
+      "category": "Gas & Ice Giants",
+      "difficulty": "Medium",
+      "question": "Which planet was the first to be discovered through mathematical prediction rather than direct sky observation?",
+      "options": ["Uranus", "Saturn", "Neptune", "Pluto"],
+      "answerIndex": 2,
+      "explanation": "Mathematicians predicted Neptune's exact position in 1846 by analyzing gravitational tugs disturbing the orbit of Uranus."
+    },
+    {
+      "id": 9,
+      "category": "Sun & Energy",
+      "difficulty": "Easy",
+      "question": "Roughly how long does sunlight take to travel from the Sun to Earth (1 AU)?",
+      "options": ["1.3 seconds", "8 minutes 20 seconds", "43 minutes", "2 hours 15 minutes"],
+      "answerIndex": 1,
+      "explanation": "At the speed of light (~299,792 km/s), covering 149.6 million km takes approximately 500 seconds (8 minutes and 20 seconds)."
+    },
+    {
+      "id": 10,
+      "category": "Moons & Rings",
+      "difficulty": "Medium",
+      "question": "Which moon is larger than the planet Mercury?",
+      "options": ["Europa", "Titan", "Ganymede", "Phobos"],
+      "answerIndex": 2,
+      "explanation": "Jupiter's moon Ganymede has a diameter of 5,268 km, making it larger than Mercury (4,879 km) and the largest moon in our Solar System."
+    },
+    {
+      "id": 11,
+      "category": "Rocky Worlds",
+      "difficulty": "Medium",
+      "question": "Which planet's sidereal rotation (243 Earth days) is longer than its orbital year (224.7 Earth days)?",
+      "options": ["Mercury", "Venus", "Mars", "Uranus"],
+      "answerIndex": 1,
+      "explanation": "Venus orbits the Sun faster than it rotates once on its own axis—giving it a sidereal day longer than its year."
+    },
+    {
+      "id": 12,
+      "category": "Orbits & Physics",
+      "difficulty": "Easy",
+      "question": "Where is the main Asteroid Belt located in our Solar System?",
+      "options": [
+        "Between Venus and Earth",
+        "Between Earth and Mars",
+        "Between Mars and Jupiter",
+        "Beyond Neptune"
+      ],
+      "answerIndex": 2,
+      "explanation": "The main Asteroid Belt lies between the orbits of Mars and Jupiter, roughly 2.1 to 3.3 AU from the Sun."
+    },
+    {
+      "id": 13,
+      "category": "Gas & Ice Giants",
+      "difficulty": "Hard",
+      "question": "What gas gives Uranus and Neptune their signature cyan and deep blue colors?",
+      "options": ["Liquid Nitrogen", "Methane (CH₄)", "Carbon Dioxide", "Sulfur Dioxide"],
+      "answerIndex": 1,
+      "explanation": "Atmospheric methane gas absorbs longer red wavelengths of sunlight and reflects blue/cyan light back toward space."
+    },
+    {
+      "id": 14,
+      "category": "Moons & Rings",
+      "difficulty": "Medium",
+      "question": "Which planet currently holds the highest number of confirmed natural moons (146)?",
+      "options": ["Jupiter", "Saturn", "Uranus", "Neptune"],
+      "answerIndex": 1,
+      "explanation": "Saturn leads the Solar System with 146 confirmed moons, including haze-wrapped Titan and geyser-active Enceladus."
+    },
+    {
+      "id": 15,
+      "category": "Rocky Worlds",
+      "difficulty": "Hard",
+      "question": "What spin-orbit resonance keeps Mercury rotating three times for every two orbits around the Sun?",
+      "options": ["1:1 tidal lock", "2:1 resonance", "3:2 resonance", "4:3 resonance"],
+      "answerIndex": 2,
+      "explanation": "Mercury's eccentric orbit locks it into a stable 3:2 spin-orbit resonance, causing a sunrise-to-sunrise solar day to last 176 Earth days."
+    },
+    {
+      "id": 16,
+      "category": "Gas & Ice Giants",
+      "difficulty": "Easy",
+      "question": "Which planet experiences the fastest supersonic winds in our Solar System, exceeding 2,100 km/h?",
+      "options": ["Jupiter", "Saturn", "Uranus", "Neptune"],
+      "answerIndex": 3,
+      "explanation": "Neptune's internal heat source drives ferocious supersonic jet streams across its methane cloud tops reaching over 2,100 km/h."
+    },
+    {
+      "id": 17,
+      "category": "Sun & Energy",
+      "difficulty": "Hard",
+      "question": "What nuclear process powers the Sun's energy inside its 15-million-degree core?",
+      "options": [
+        "Uranium fission",
+        "Hydrogen-to-helium fusion",
+        "Chemical combustion of oxygen",
+        "Gravitational sparks"
+      ],
+      "answerIndex": 1,
+      "explanation": "In the proton-proton chain, the Sun fuses ~600 million tons of hydrogen into helium every second, converting mass into radiant energy (E = mc²)."
+    },
+    {
+      "id": 18,
+      "category": "Moons & Rings",
+      "difficulty": "Hard",
+      "question": "Which Saturnian moon hosts thick nitrogen air and liquid methane lakes and rivers?",
+      "options": ["Enceladus", "Mimas", "Titan", "Triton"],
+      "answerIndex": 2,
+      "explanation": "Titan is the only moon in the Solar System with a dense atmosphere and an active liquid cycle—driven by hydrocarbons instead of water."
+    }
+  ]
+}
