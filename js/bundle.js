@@ -805,16 +805,16 @@ class SolarCanvasEngine {
     this.paused = false;
     this.speed = 1;
     this.scaleMode = 'compressed'; // 'compressed' | 'realistic'
-    this.tiltTarget = 0.48;        // 0.48 = 3D tilted, 1.0 = flat top-down
-    this.tiltCurrent = 0.48;
+    this.tiltTarget = 0.40;        // 0.40 = dramatic low 3D angle, 0.58 = mid, 1.0 = top-down
+    this.tiltCurrent = 0.40;
     this.showOrbits = true;
     this.showLabels = true;
     this.showMoons = true;
     this.active = true;
 
     // Camera state (world units, smoothly damped every frame!)
-    this.cam = { x: 0, y: 0, zoom: 1 };
-    this.targetCam = { x: 0, y: 0, zoom: 1 };
+    this.cam = { x: 0, y: 0, zoom: 1.38 };
+    this.targetCam = { x: 0, y: 0, zoom: 1.38 };
     this.manualPan = false;
     this.selectedId = null;
     this.hoveredId = null;
@@ -935,7 +935,7 @@ class SolarCanvasEngine {
   }
 
   getDefaultZoom() {
-    return this.scaleMode === 'realistic' ? 0.46 : 1.0;
+    return this.scaleMode === 'realistic' ? 0.58 : 1.38;
   }
 
   getScaleReadout() {
@@ -947,10 +947,10 @@ class SolarCanvasEngine {
   }
 
   getBodyWorldRadius(body) {
-    if (body.id === 'sun') return this.scaleMode === 'realistic' ? 28 : 34;
-    if (body.id === 'moon') return 4.6;
-    const base = body.visualSizePx * 0.56;
-    return this.scaleMode === 'realistic' ? Math.max(5, base * 0.72) : Math.max(6.5, base);
+    if (body.id === 'sun') return this.scaleMode === 'realistic' ? 30 : 38;
+    if (body.id === 'moon') return 5.4;
+    const base = body.visualSizePx * 0.64;
+    return this.scaleMode === 'realistic' ? Math.max(5.5, base * 0.72) : Math.max(7.5, base);
   }
 
   getBodyWorldPos(body) {
@@ -968,27 +968,28 @@ class SolarCanvasEngine {
   }
 
   getFocusZoomForBody(body) {
-    const viewH = Math.max(320, this.height - 180);
+    const viewH = Math.max(340, this.height - 170);
+    const viewW = this.width >= 960 ? Math.max(460, this.width - 460) : this.width - 36;
     const worldR = this.getBodyWorldRadius(body);
-    // Target body fills a dramatic, crisp cinematic frame (with room for rings/corona/moons!)
+    // Closer, cinematic framing with generous breathing room for Saturn rings & Sun corona
     const desiredScreenR = body.id === 'saturn'
-      ? Math.min(88, viewH * 0.14)
+      ? Math.min(viewH * 0.19, viewW * 0.175)
       : body.id === 'sun'
-      ? Math.min(148, viewH * 0.24)
+      ? Math.min(viewH * 0.27, viewW * 0.25)
       : body.id === 'earth'
-      ? Math.min(120, viewH * 0.2)
-      : Math.min(110, viewH * 0.18);
-    return Math.min(6.0, Math.max(1.5, desiredScreenR / Math.max(3, worldR)));
+      ? Math.min(viewH * 0.24, viewW * 0.22)
+      : Math.min(viewH * 0.22, viewW * 0.2);
+    return Math.min(6.0, Math.max(1.8, desiredScreenR / Math.max(3, worldR)));
   }
 
   /**
-   * Unobstructed screen center (shifts left on desktop when right Detail Drawer is open).
+   * Unobstructed screen center (balanced between top HUD & bottom dock; shifts left for drawer).
    */
   getViewportFocusCenter() {
     const drawerW = this.selectedId && this.width >= 960 ? 440 : 0;
     return {
       cx: (this.width - drawerW) * 0.5,
-      cy: this.height * 0.49
+      cy: this.selectedId ? this.height * 0.47 : this.height * 0.455
     };
   }
 
@@ -1033,7 +1034,9 @@ class SolarCanvasEngine {
       }
     }
     if (patch.tiltMode !== undefined) {
-      this.tiltTarget = patch.tiltMode === 'topdown' ? 1.0 : 0.48;
+      if (patch.tiltMode === 'topdown') this.tiltTarget = 1.0;
+      else if (patch.tiltMode === 'high') this.tiltTarget = 0.62;
+      else this.tiltTarget = 0.40;
     }
     if (patch.showOrbits !== undefined) this.showOrbits = patch.showOrbits;
     if (patch.showLabels !== undefined) this.showLabels = patch.showLabels;
@@ -2911,7 +2914,7 @@ const state = {
   speed: SPEED_STEPS.includes(savedPrefs.speed) ? savedPrefs.speed : 1,
   paused: Boolean(savedPrefs.paused),
   scaleMode: savedPrefs.scaleMode === 'realistic' ? 'realistic' : 'compressed',
-  tiltMode: savedPrefs.tiltMode === 'topdown' ? 'topdown' : 'tilted',
+  tiltMode: ['tilted', 'high', 'topdown'].includes(savedPrefs.tiltMode) ? savedPrefs.tiltMode : 'tilted',
   showOrbits: savedPrefs.showOrbits !== false,
   showLabels: savedPrefs.showLabels !== false,
   showMoons: savedPrefs.showMoons !== false,
@@ -3015,8 +3018,9 @@ function syncToolbarLabels() {
 
   const tiltBtn = document.getElementById('btn-tilt');
   if (tiltBtn) {
-    tiltBtn.textContent = state.tiltMode === 'tilted' ? 'View: 3D Tilt' : 'View: Top-Down';
-    tiltBtn.classList.toggle('active', state.tiltMode === 'topdown');
+    const labelMap = { tilted: 'Angle: Low 3D', high: 'Angle: Mid 3D', topdown: 'Angle: Top-Down' };
+    tiltBtn.textContent = labelMap[state.tiltMode] || 'Angle: Low 3D';
+    tiltBtn.classList.toggle('active', state.tiltMode !== 'tilted');
   }
 
   const orbBtn = document.getElementById('btn-orbits');
@@ -3278,7 +3282,8 @@ function bindEvents() {
   });
 
   document.getElementById('btn-tilt')?.addEventListener('click', () => {
-    state.tiltMode = state.tiltMode === 'tilted' ? 'topdown' : 'tilted';
+    const cycle = ['tilted', 'high', 'topdown'];
+    state.tiltMode = cycle[(cycle.indexOf(state.tiltMode) + 1) % cycle.length];
     updatePrefs({ tiltMode: state.tiltMode });
     syncToolbarLabels();
     syncEngine();

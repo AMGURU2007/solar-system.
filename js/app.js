@@ -29,7 +29,7 @@ const state = {
   speed: SPEED_STEPS.includes(savedPrefs.speed) ? savedPrefs.speed : 1,
   paused: Boolean(savedPrefs.paused),
   scaleMode: savedPrefs.scaleMode === 'realistic' ? 'realistic' : 'compressed',
-  tiltMode: savedPrefs.tiltMode === 'topdown' ? 'topdown' : 'tilted',
+  tiltMode: ['tilted', 'high', 'topdown'].includes(savedPrefs.tiltMode) ? savedPrefs.tiltMode : 'tilted',
   showOrbits: savedPrefs.showOrbits !== false,
   showLabels: savedPrefs.showLabels !== false,
   showMoons: savedPrefs.showMoons !== false,
@@ -133,8 +133,9 @@ function syncToolbarLabels() {
 
   const tiltBtn = document.getElementById('btn-tilt');
   if (tiltBtn) {
-    tiltBtn.textContent = state.tiltMode === 'tilted' ? 'View: 3D Tilt' : 'View: Top-Down';
-    tiltBtn.classList.toggle('active', state.tiltMode === 'topdown');
+    const labelMap = { tilted: 'Angle: Low 3D', high: 'Angle: Mid 3D', topdown: 'Angle: Top-Down' };
+    tiltBtn.textContent = labelMap[state.tiltMode] || 'Angle: Low 3D';
+    tiltBtn.classList.toggle('active', state.tiltMode !== 'tilted');
   }
 
   const orbBtn = document.getElementById('btn-orbits');
@@ -396,7 +397,8 @@ function bindEvents() {
   });
 
   document.getElementById('btn-tilt')?.addEventListener('click', () => {
-    state.tiltMode = state.tiltMode === 'tilted' ? 'topdown' : 'tilted';
+    const cycle = ['tilted', 'high', 'topdown'];
+    state.tiltMode = cycle[(cycle.indexOf(state.tiltMode) + 1) % cycle.length];
     updatePrefs({ tiltMode: state.tiltMode });
     syncToolbarLabels();
     syncEngine();
