@@ -63,10 +63,10 @@ export class SolarCanvasEngine {
     this.simTime = 0;
     this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
 
-    // Initial aesthetically balanced orbital angles (all 8 planets clearly separated on Frame 1!)
+    // Initial aesthetically balanced orbital angles (all 8 planets clearly separated with zero label overlap!)
     this.planets = getOrderedPlanets();
     this.planetAngles = new Map();
-    const initialAngles = [-0.55, 2.45, 0.35, -1.85, 0.92, 2.75, -0.95, 1.92];
+    const initialAngles = [-2.45, 2.75, 0.25, -1.25, 1.35, 2.95, -0.55, 2.15];
     this.planets.forEach((p, i) => {
       this.planetAngles.set(p.id, initialAngles[i] ?? (i * 0.85));
     });
@@ -164,8 +164,8 @@ export class SolarCanvasEngine {
 
   getMaxOrbitRadius() {
     if (this.scaleMode === 'realistic') return 1180;
-    const minSide = Math.min(this.width, Math.max(380, this.height - 190));
-    return Math.max(185, Math.min(380, minSide * 0.46));
+    const minSide = Math.min(this.width, Math.max(420, this.height - 190));
+    return Math.max(210, Math.min(460, minSide * 0.59));
   }
 
   getOrbitRadius(au) {
@@ -533,6 +533,7 @@ export class SolarCanvasEngine {
     drawList.sort((a, b) => a.wp.y - b.wp.y);
 
     // 4. Draw every celestial body cleanly in back-to-front order (ZERO hidden planets!)
+    const pendingLabels = [];
     for (const item of drawList) {
       const b = item.body;
       const sp = this.worldToScreen(item.wp.x, item.wp.y);
@@ -583,27 +584,35 @@ export class SolarCanvasEngine {
 
       this.hitTargets.push({ id: b.id, x: sp.x, y: sp.y, r: b.id === 'saturn' ? sr * 1.8 : sr });
 
-      // Crisp labels (hide distant labels when deeply focused on another body!)
+      // Queue labels for a clean top pass (so no label is ever hidden behind another planet!)
       const showThisLabel =
         this.showLabels &&
         (!this.selectedId || this.selectedId === b.id || (this.selectedId === 'earth' && b.id === 'moon') || (this.selectedId === 'moon' && b.id === 'earth'));
       if (showThisLabel && (b.id !== 'moon' || this.cam.zoom >= 1.2 || this.selectedId === 'earth' || this.selectedId === 'moon')) {
-        ctx.save();
-        ctx.font = `600 ${this.selectedId === b.id ? 13 : 10.5}px "Segoe UI", system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        const ly = sp.y + sr + (b.id === 'saturn' ? sr * 0.45 : 15);
-        const label = b.name.toUpperCase();
-        const tw = ctx.measureText(label).width;
-        ctx.fillStyle = this.theme === 'day-sky' ? 'rgba(255,255,255,0.86)' : 'rgba(3, 7, 18, 0.72)';
-        ctx.strokeStyle = this.selectedId === b.id ? '#38bdf8' : 'rgba(148,163,184,0.28)';
-        ctx.lineWidth = 1;
-        this.roundRect(ctx, sp.x - tw / 2 - 7, ly - 10, tw + 14, 17, 9);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = this.theme === 'day-sky' ? '#0f172a' : '#f1f5f9';
-        ctx.fillText(label, sp.x, ly + 2.5);
-        ctx.restore();
+        pendingLabels.push({ body: b, sp, sr });
       }
+    }
+
+    // 5. Draw all labels cleanly on top of spheres
+    for (const lbl of pendingLabels) {
+      const b = lbl.body;
+      const sp = lbl.sp;
+      const sr = lbl.sr;
+      ctx.save();
+      ctx.font = `600 ${this.selectedId === b.id ? 13 : 10.5}px "Segoe UI", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      const ly = sp.y + sr + (b.id === 'saturn' ? sr * 0.45 : 15);
+      const label = b.name.toUpperCase();
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = this.theme === 'day-sky' ? 'rgba(255,255,255,0.88)' : 'rgba(3, 7, 18, 0.78)';
+      ctx.strokeStyle = this.selectedId === b.id ? '#38bdf8' : 'rgba(148,163,184,0.32)';
+      ctx.lineWidth = 1;
+      this.roundRect(ctx, sp.x - tw / 2 - 7, ly - 10, tw + 14, 17, 9);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = this.theme === 'day-sky' ? '#0f172a' : '#f1f5f9';
+      ctx.fillText(label, sp.x, ly + 2.5);
+      ctx.restore();
     }
 
     // Subtle helper pill when cursor is idle on frame 1 at default zoom
