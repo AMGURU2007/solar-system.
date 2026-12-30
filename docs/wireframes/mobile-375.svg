@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 375 680" width="375" height="680">
+  <rect width="375" height="680" fill="#071124"/>
+  <rect x="0" y="0" width="375" height="56" fill="#0f172a" stroke="#334155"/>
+  <text x="16" y="34" fill="#f8fafc" font-family="sans-serif" font-size="14" font-weight="700">SOLAR SYSTEM EXPLORER</text>
+  <rect x="294" y="14" width="66" height="28" rx="6" fill="#1e293b" stroke="#38bdf8"/>
+  <text x="310" y="33" fill="#38bdf8" font-family="sans-serif" font-size="12">Menu</text>
+  <text x="16" y="88" fill="#38bdf8" font-family="sans-serif" font-size="11">MOBILE-FIRST VERTICAL JOURNEY (375px)</text>
+  <line x1="28" y1="108" x2="28" y2="620" stroke="#38bdf8" stroke-width="2"/>
+  <rect x="44" y="112" width="315" height="118" rx="12" fill="#0b1326" stroke="#334155"/>
+  <circle cx="28" cy="171" r="6" fill="#f59e0b"/>
+  <circle cx="88" cy="154" r="24" fill="#f59e0b"/>
+  <text x="128" y="142" fill="#f8fafc" font-family="sans-serif" font-size="14" font-weight="700">1. Sun (0 AU)</text>
+  <text x="128" y="164" fill="#94a3b8" font-family="sans-serif" font-size="11">Overview + key stats</text>
+  <rect x="128" y="180" width="130" height="28" rx="6" fill="#0284c7"/>
+  <text x="148" y="198" fill="#ffffff" font-family="sans-serif" font-size="11">Open Full Facts</text>
+  <rect x="44" y="246" width="315" height="118" rx="12" fill="#0b1326" stroke="#334155"/>
+  <circle cx="28" cy="305" r="6" fill="#38bdf8"/>
+  <circle cx="88" cy="288" r="20" fill="#38bdf8"/>
+  <text x="128" y="276" fill="#f8fafc" font-family="sans-serif" font-size="14" font-weight="700">4. Earth (1.0 AU)</text>
+  <text x="128" y="298" fill="#94a3b8" font-family="sans-serif" font-size="11">Ocean world · 1 Moon</text>
+  <rect x="128" y="314" width="130" height="28" rx="6" fill="#0284c7"/>
+  <text x="148" y="332" fill="#ffffff" font-family="sans-serif" font-size="11">Open Full Facts</text>
+  <rect x="44" y="380" width="315" height="36" rx="18" fill="#0f172a" stroke="#38bdf8" stroke-dasharray="4 3"/>
+  <text x="95" y="403" fill="#94a3b8" font-family="sans-serif" font-size="11">Asteroid Belt (2.1 - 3.3 AU)</text>
+  <rect x="44" y="432" width="315" height="118" rx="12" fill="#0b1326" stroke="#334155"/>
+  <circle cx="28" cy="491" r="6" fill="#e5c07b"/>
+  <ellipse cx="88" cy="474" rx="28" ry="8" fill="none" stroke="#e5c07b" stroke-width="3"/>
+  <circle cx="88" cy="474" r="16" fill="#d4b072"/>
+  <text x="128" y="462" fill="#f8fafc" font-family="sans-serif" font-size="14" font-weight="700">8. Saturn (9.58 AU)</text>
+  <text x="128" y="484" fill="#94a3b8" font-family="sans-serif" font-size="11">146 moons · Rings</text>
+  <rect x="0" y="636" width="375" height="44" fill="#0f172a" stroke="#334155"/>
+  <text x="16" y="663" fill="#64748b" font-family="sans-serif" font-size="11">Footer · NASA Data · Pure HTML/CSS/JS</text>
+</svg>
