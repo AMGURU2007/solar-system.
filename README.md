@@ -56,7 +56,7 @@ solar-system-explorer/
 │   ├── app.js                 # Entry point, routing, state, shortcuts, tour
 │   ├── planets.js             # Single source of truth dataset (16+ points/body)
 │   ├── storage.js             # Safe localStorage wrapper
-│   ├── starfield.js           # 2D Canvas starfield, Asteroid Belt & FPS meter
+│   ├── solar-canvas.js        # 2D Canvas cinematic camera, starfield, Asteroid Belt & FPS meter
 │   ├── ui.js                  # Orrery, Journey, Detail Drawer & Lab renderers
 │   ├── compare.js             # 2–4 body scale comparison module
 │   └── quiz.js                # Dataset-driven MCQ + Order-the-Planets engine

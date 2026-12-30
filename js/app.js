@@ -1,11 +1,11 @@
 /**
- * Solar System Explorer — Main Entry Point (Pure HTML5 / CSS3 / Vanilla ES6 Modules)
- * Zero external JS/CSS libraries. Zero build step.
+ * Solar System Explorer — Main Entry Point (Pure HTML5 / CSS3 / 2D Canvas / Vanilla ES6)
+ * Zero external libraries. Zero build step.
  * Student: GURUPRASATH A M (25BCS217) | KG College of Arts and Science | Sem III
  */
 
 import { CELESTIAL_BODIES, getBodyById } from './planets.js';
-import { StarfieldCanvas } from './starfield.js';
+import { SolarCanvasEngine } from './solar-canvas.js';
 import { CompareController } from './compare.js';
 import { QuizController } from './quiz.js';
 import { getPrefs, getVisitedIds, markVisited, updatePrefs } from './storage.js';
@@ -13,46 +13,28 @@ import {
   renderDetailPanel,
   renderGlobeHtml,
   renderJourneyView,
-  renderLabView,
-  renderSystemOrrery
+  renderLabView
 } from './ui.js';
 
 const SPEED_STEPS = [0.5, 1, 10, 100, 500];
 const TOUR_INTERVAL_MS = 6500;
-const ZOOM_MIN = 0.25;
-const ZOOM_MAX = 4.5;
-
-const FOCUS_ZOOM_MAP = {
-  sun: 2.5,
-  mercury: 3.6,
-  venus: 3.1,
-  earth: 3.0,
-  moon: 3.8,
-  mars: 3.3,
-  jupiter: 2.35,
-  saturn: 2.1,
-  uranus: 2.65,
-  neptune: 2.65
-};
-
 const savedPrefs = getPrefs();
-const isSmallScreen = window.innerWidth <= 768;
+
+// Only auto-default to vertical Journey on narrow phone widths (≤ 520px),
+// so laptops, tablets, and split-screen browsers always open on the orbiting Solar System!
+const isPhoneScreen = window.innerWidth <= 520;
 
 const state = {
   route: 'system', // 'system' | 'compare' | 'quiz' | 'lab' | 'about'
   speed: SPEED_STEPS.includes(savedPrefs.speed) ? savedPrefs.speed : 1,
   paused: Boolean(savedPrefs.paused),
-  pausedBeforeFocus: null,
   scaleMode: savedPrefs.scaleMode === 'realistic' ? 'realistic' : 'compressed',
   tiltMode: savedPrefs.tiltMode === 'topdown' ? 'topdown' : 'tilted',
   showOrbits: savedPrefs.showOrbits !== false,
   showLabels: savedPrefs.showLabels !== false,
   showMoons: savedPrefs.showMoons !== false,
   theme: savedPrefs.theme === 'day-sky' ? 'day-sky' : 'dark',
-  journeyMode: isSmallScreen ? true : savedPrefs.viewMode === 'journey',
-  zoom: 1,
-  panX: 0,
-  panY: 0,
+  journeyMode: isPhoneScreen,
   selectedId: null,
   tourActive: false,
   tourIndex: 0
@@ -61,8 +43,7 @@ const state = {
 let tourTimer = null;
 
 // Core DOM elements
-const starCanvas = document.getElementById('starfield-canvas');
-const orreryStage = document.getElementById('orrery-stage');
+const canvas = document.getElementById('starfield-canvas');
 const systemViewport = document.getElementById('system-viewport');
 const journeyContainer = document.getElementById('journey-view');
 const detailPanel = document.getElementById('detail-panel');
@@ -72,59 +53,66 @@ const fpsBadge = document.getElementById('fps-badge');
 const backOverviewBtn = document.getElementById('btn-back-overview');
 const zoomSlider = document.getElementById('zoom-slider');
 const zoomReadout = document.getElementById('zoom-readout');
+const heroBadge = document.getElementById('hero-intro-pill');
 
-function getDefaultZoom() {
-  return state.scaleMode === 'realistic' ? 0.55 : 1;
-}
-
-function clampZoom(z) {
-  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(z.toFixed(2))));
-}
-
-function syncZoomAndBackUI() {
-  const pct = Math.round(state.zoom * 100);
-  if (zoomReadout) zoomReadout.textContent = `${pct}%`;
-  if (zoomSlider) zoomSlider.value = String(pct);
-
-  const isMoved =
-    state.selectedId !== null ||
-    Math.abs(state.zoom - getDefaultZoom()) > 0.04 ||
-    Math.abs(state.panX) > 6 ||
-    Math.abs(state.panY) > 6;
-  backOverviewBtn?.classList.toggle('hidden', !isMoved);
-}
-
-function applyTransformVars() {
-  const panEl = orreryStage?.querySelector('.orrery-pan');
-  const planeEl = orreryStage?.querySelector('.orrery-plane');
-  if (panEl) {
-    panEl.style.setProperty('--pan-x', `${state.panX.toFixed(1)}px`);
-    panEl.style.setProperty('--pan-y', `${state.panY.toFixed(1)}px`);
-  }
-  if (planeEl) {
-    planeEl.style.setProperty('--zoom', String(state.zoom));
-  }
-  starfield.setConfig({ zoom: state.zoom });
-  syncZoomAndBackUI();
-}
-
-// Starfield + Asteroid Belt 2D Canvas
-const starfield = new StarfieldCanvas(starCanvas, (fps) => {
-  if (fpsBadge) fpsBadge.textContent = `${fps} FPS`;
+// Pure 2D Canvas Solar System Engine with smooth video-like fly-in camera
+const engine = new SolarCanvasEngine(canvas, {
+  onFps: (fps) => {
+    if (fpsBadge) fpsBadge.textContent = `${fps} FPS`;
+  },
+  onSelect: (id) => {
+    stopTour();
+    selectBody(id);
+  },
+  onBackgroundReset: () => returnToOrbitOverview(),
+  onZoomChange: (zoom) => syncZoomUI(zoom)
 });
 
-// Controllers
+// Sub-page Controllers
 const compareCtrl = new CompareController(document.getElementById('compare-root'), {
   renderGlobeHtml,
-  onInspectBody: (id) => selectBody(id)
+  onInspectBody: (id) => {
+    state.journeyMode = false;
+    switchRoute('system', { resetView: false });
+    selectBody(id);
+  }
 });
 const quizCtrl = new QuizController(document.getElementById('quiz-root'));
 
+function syncZoomUI(zoom = engine.targetCam.zoom) {
+  const pct = Math.round(zoom * 100);
+  if (zoomReadout) zoomReadout.textContent = `${pct}%`;
+  if (zoomSlider) zoomSlider.value = String(Math.min(600, Math.max(25, pct)));
+  if (scaleReadout) scaleReadout.textContent = engine.getScaleReadout();
+
+  const isMoved =
+    state.selectedId !== null ||
+    engine.manualPan ||
+    Math.abs(zoom - engine.getDefaultZoom()) > 0.06;
+  backOverviewBtn?.classList.toggle('hidden', !isMoved);
+  heroBadge?.classList.toggle('hidden', state.selectedId !== null || state.journeyMode);
+}
+
 function applyTheme() {
   document.documentElement.setAttribute('data-theme', state.theme);
-  starfield.setConfig({ theme: state.theme });
+  engine.setConfig({ theme: state.theme });
   const btn = document.getElementById('btn-theme');
   if (btn) btn.textContent = state.theme === 'dark' ? 'Day Sky' : 'Deep Space';
+}
+
+function syncEngine() {
+  engine.setConfig({
+    paused: state.paused,
+    speed: state.speed,
+    scaleMode: state.scaleMode,
+    tiltMode: state.tiltMode,
+    showOrbits: state.showOrbits,
+    showLabels: state.showLabels,
+    showMoons: state.showMoons,
+    theme: state.theme,
+    active: state.route === 'system' && !state.journeyMode
+  });
+  syncZoomUI();
 }
 
 function syncToolbarLabels() {
@@ -154,13 +142,11 @@ function syncToolbarLabels() {
     orbBtn.classList.toggle('active', state.showOrbits);
     orbBtn.setAttribute('aria-pressed', String(state.showOrbits));
   }
-
   const lblBtn = document.getElementById('btn-labels');
   if (lblBtn) {
     lblBtn.classList.toggle('active', state.showLabels);
     lblBtn.setAttribute('aria-pressed', String(state.showLabels));
   }
-
   const moonBtn = document.getElementById('btn-moons');
   if (moonBtn) {
     moonBtn.classList.toggle('active', state.showMoons);
@@ -178,39 +164,32 @@ function syncToolbarLabels() {
     tourBtn.classList.toggle('is-touring', state.tourActive);
     tourBtn.textContent = state.tourActive ? 'Stop Tour' : 'Guided Tour';
   }
-}
 
-function renderOrrery() {
-  if (!orreryStage) return;
-  const metrics = renderSystemOrrery(orreryStage, state, {
-    onSelect: (id) => {
-      stopTour();
-      selectBody(id);
-    }
-  });
-
-  if (scaleReadout) {
-    scaleReadout.textContent =
-      state.scaleMode === 'realistic'
-        ? `Realistic AU spacing · 1 px ≈ ${metrics.millionKmPerPx}M km · Neptune = 164.8× Earth (684.1× Mercury)`
-        : `Compressed √AU spacing · 1 px ≈ ${metrics.millionKmPerPx}M km avg · Neptune = 164.8× Earth (684.1× Mercury)`;
-  }
-
-  starfield.setConfig({
-    paused: state.paused || state.route !== 'system' || state.journeyMode,
-    speed: state.speed,
-    tiltFactor: state.tiltMode === 'tilted' ? 0.42 : 1,
-    beltInnerPx: metrics.beltInner,
-    beltOuterPx: metrics.beltOuter,
-    zoom: state.zoom,
-    showBelt: state.route === 'system' && !state.journeyMode
-  });
-
-  // Update body quick-jump pills
   document.querySelectorAll('#quick-jump-bar [data-jump]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.jump === state.selectedId);
   });
-  syncZoomAndBackUI();
+}
+
+function buildQuickJumpBar() {
+  const bar = document.getElementById('quick-jump-bar');
+  if (!bar) return;
+  bar.innerHTML = CELESTIAL_BODIES.map(
+    (b) => `
+    <button type="button" class="jump-pill" data-jump="${b.id}">
+      <span class="swatch" style="background:${b.colour}"></span>
+      <span>${b.name}</span>
+    </button>`
+  ).join('');
+  bar.querySelectorAll('[data-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      stopTour();
+      if (state.route !== 'system' || state.journeyMode) {
+        state.journeyMode = false;
+        switchRoute('system', { resetView: false });
+      }
+      selectBody(btn.dataset.jump);
+    });
+  });
 }
 
 function renderJourney() {
@@ -224,151 +203,17 @@ function renderJourney() {
   });
 }
 
-function focusBodyCamera(id) {
-  const stageRect = orreryStage?.getBoundingClientRect();
-  if (!stageRect || state.journeyMode || state.route !== 'system') return;
-
-  const targetZoom = FOCUS_ZOOM_MAP[id] || 2.8;
-  const stageCenterX = stageRect.left + stageRect.width / 2;
-  const stageCenterY = stageRect.top + stageRect.height / 2;
-  const isDesktop = window.innerWidth >= 960;
-  const unobstructedCenterX = isDesktop
-    ? stageRect.left + (stageRect.width - 440) / 2
-    : stageCenterX;
-  const unobstructedCenterY = isDesktop ? stageCenterY - 16 : stageRect.top + stageRect.height * 0.44;
-
-  if (id === 'sun') {
-    state.zoom = clampZoom(targetZoom);
-    state.panX = unobstructedCenterX - stageCenterX;
-    state.panY = unobstructedCenterY - stageCenterY;
-    applyTransformVars();
-    return;
-  }
-
-  const btn = orreryStage.querySelector(`[data-select-body="${id}"]`);
-  if (!btn) {
-    state.zoom = clampZoom(targetZoom);
-    state.panX = unobstructedCenterX - stageCenterX;
-    state.panY = unobstructedCenterY - stageCenterY;
-    applyTransformVars();
-    return;
-  }
-
-  const btnRect = btn.getBoundingClientRect();
-  const btnX = btnRect.left + btnRect.width / 2;
-  const btnY = btnRect.top + btnRect.height / 2;
-
-  const dx = (btnX - (stageCenterX + state.panX)) / state.zoom;
-  const dy = (btnY - (stageCenterY + state.panY)) / state.zoom;
-
-  state.zoom = clampZoom(targetZoom);
-  state.panX = (unobstructedCenterX - stageCenterX) - dx * state.zoom;
-  state.panY = (unobstructedCenterY - stageCenterY) - dy * state.zoom;
-  applyTransformVars();
-}
-
-function returnToOrbitOverview() {
-  stopTour();
-  state.journeyMode = false;
-  updatePrefs({ viewMode: 'system' });
-  state.selectedId = null;
-  if (state.pausedBeforeFocus !== null) {
-    state.paused = state.pausedBeforeFocus;
-    state.pausedBeforeFocus = null;
-  }
-  state.zoom = getDefaultZoom();
-  state.panX = 0;
-  state.panY = 0;
-  document.body.classList.remove('panel-open');
-  detailPanel.classList.remove('open');
-  detailPanel.setAttribute('aria-hidden', 'true');
-  if (state.route !== 'system') {
-    switchRoute('system', { resetView: false });
-  } else {
-    systemViewport.classList.remove('hidden');
-    journeyContainer.classList.add('hidden');
-    syncToolbarLabels();
-    if (orreryStage?.querySelector('.orrery-plane')) {
-      syncOrrerySelectionInPlace();
-      applyTransformVars();
-    } else {
-      renderOrrery();
-    }
-  }
-}
-
-function syncOrrerySelectionInPlace() {
-  if (!orreryStage) return;
-  const playVal = state.paused ? 'paused' : 'running';
-
-  // Update play state & focus highlight on every orbit ring WITHOUT wiping innerHTML
-  orreryStage.querySelectorAll('.orbit-ring').forEach((ring) => {
-    ring.style.setProperty('--play-state', playVal);
-    const bodyId = ring.querySelector('[data-select-body]')?.dataset.selectBody;
-    ring.classList.toggle('is-focused', Boolean(state.selectedId && bodyId === state.selectedId));
-  });
-
-  // Update moon orbits play state
-  orreryStage.querySelectorAll('.moon-orbit').forEach((m) => {
-    m.style.animationPlayState = playVal;
-  });
-
-  // Update spinning planet spheres & clouds
-  orreryStage.querySelectorAll('.planet-sphere, .planet-clouds').forEach((el) => {
-    el.classList.toggle('is-spinning', !state.paused);
-  });
-
-  // Update selected & label dimmed states
-  orreryStage.querySelectorAll('.planet-node').forEach((node) => {
-    node.classList.toggle('is-selected', node.dataset.body === state.selectedId);
-  });
-  const sunHit = orreryStage.querySelector('.sun-hit');
-  if (sunHit) sunHit.classList.toggle('is-selected', state.selectedId === 'sun');
-
-  // Toggle Sun focus ring dynamically so its draw animation plays freshly
-  const sunAnchor = orreryStage.querySelector('.sun-anchor');
-  if (sunAnchor) {
-    const existing = sunAnchor.querySelector('.sun-focus-ring');
-    if (state.selectedId === 'sun' && !existing) {
-      const ring = document.createElement('span');
-      ring.className = 'sun-focus-ring';
-      ring.setAttribute('aria-hidden', 'true');
-      sunAnchor.prepend(ring);
-    } else if (state.selectedId !== 'sun' && existing) {
-      existing.remove();
-    }
-  }
-
-  // Dim non-selected labels
-  orreryStage.querySelectorAll('.orbit-label').forEach((lbl) => {
-    const owner = lbl.classList.contains('sun-label')
-      ? 'sun'
-      : lbl.closest('.planet-node')?.dataset.body;
-    lbl.classList.toggle('is-dimmed', Boolean(state.selectedId && owner !== state.selectedId));
-  });
-
-  // Sync bottom quick-jump pills
-  document.querySelectorAll('#quick-jump-bar [data-jump]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.jump === state.selectedId);
-  });
-  starfield.setConfig({ paused: state.paused || state.route !== 'system' || state.journeyMode });
-}
-
 function selectBody(id) {
   const body = getBodyById(id);
   if (!body) return;
-
-  // Pause orbital motion cleanly on focus so the zoomed planet stays rock-steady
-  if (state.selectedId === null && state.pausedBeforeFocus === null) {
-    state.pausedBeforeFocus = state.paused;
-  }
-  if (state.route === 'system' && !state.journeyMode) {
-    state.paused = true;
-  }
-
   state.selectedId = id;
   markVisited(id);
   document.body.classList.add('panel-open');
+
+  // Smooth cinema fly-in zoom directly onto the Sun or any planet!
+  if (state.route === 'system' && !state.journeyMode) {
+    engine.focusBody(id);
+  }
 
   renderDetailPanel(detailPanel, body, {
     onClose: () => returnToOrbitOverview(),
@@ -390,30 +235,35 @@ function selectBody(id) {
   detailPanel.classList.add('open');
   detailPanel.setAttribute('aria-hidden', 'false');
   syncToolbarLabels();
-
-  // In-place highlight + orbit-draw animation + smooth GPU camera zoom!
-  if (state.route === 'system' && !state.journeyMode) {
-    if (!orreryStage?.querySelector('.orrery-plane')) {
-      renderOrrery();
-    }
-    syncOrrerySelectionInPlace();
-    requestAnimationFrame(() => focusBodyCamera(id));
-  } else if (state.journeyMode) {
-    renderJourney();
-  }
+  syncEngine();
+  if (state.journeyMode) renderJourney();
 }
 
 function closeDetail() {
   state.selectedId = null;
-  if (state.pausedBeforeFocus !== null) {
-    state.paused = state.pausedBeforeFocus;
-    state.pausedBeforeFocus = null;
-  }
   document.body.classList.remove('panel-open');
   detailPanel.classList.remove('open');
   detailPanel.setAttribute('aria-hidden', 'true');
   syncToolbarLabels();
-  renderOrrery();
+  syncEngine();
+}
+
+function returnToOrbitOverview() {
+  stopTour();
+  state.journeyMode = false;
+  state.selectedId = null;
+  document.body.classList.remove('panel-open');
+  detailPanel.classList.remove('open');
+  detailPanel.setAttribute('aria-hidden', 'true');
+  engine.resetView();
+  if (state.route !== 'system') {
+    switchRoute('system', { resetView: false });
+  } else {
+    systemViewport.classList.remove('hidden');
+    journeyContainer.classList.add('hidden');
+    syncToolbarLabels();
+    syncEngine();
+  }
 }
 
 function cycleBody(dir) {
@@ -437,35 +287,31 @@ function switchRoute(route, { resetView = true } = {}) {
     if (resetView) {
       state.journeyMode = false;
       state.selectedId = null;
-      if (state.pausedBeforeFocus !== null) {
-        state.paused = state.pausedBeforeFocus;
-        state.pausedBeforeFocus = null;
-      }
-      state.zoom = getDefaultZoom();
-      state.panX = 0;
-      state.panY = 0;
       document.body.classList.remove('panel-open');
       detailPanel.classList.remove('open');
       detailPanel.setAttribute('aria-hidden', 'true');
+      engine.resetView();
     }
     systemViewport.classList.toggle('hidden', state.journeyMode);
     journeyContainer.classList.toggle('hidden', !state.journeyMode);
     if (state.journeyMode) renderJourney();
-    syncToolbarLabels();
-    renderOrrery();
   } else {
-    starfield.setConfig({ showBelt: false });
     if (route === 'compare') compareCtrl.render();
     if (route === 'quiz') quizCtrl.render();
     if (route === 'lab') renderLabView(document.getElementById('lab-root'), { onInspect: selectBody });
   }
+  syncToolbarLabels();
+  syncEngine();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function startTour() {
   state.tourActive = true;
   state.tourIndex = 0;
-  if (state.route !== 'system') switchRoute('system');
+  if (state.route !== 'system' || state.journeyMode) {
+    state.journeyMode = false;
+    switchRoute('system', { resetView: false });
+  }
   syncToolbarLabels();
   showTourStep(0);
   tourTimer = window.setInterval(() => {
@@ -512,63 +358,6 @@ function stopTour() {
   syncToolbarLabels();
 }
 
-function buildQuickJumpBar() {
-  const bar = document.getElementById('quick-jump-bar');
-  if (!bar) return;
-  bar.innerHTML = CELESTIAL_BODIES.map(
-    (b) => `
-    <button type="button" class="jump-pill" data-jump="${b.id}">
-      <span class="swatch" style="background:${b.colour}"></span>
-      <span>${b.name}</span>
-    </button>`
-  ).join('');
-  bar.querySelectorAll('[data-jump]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      stopTour();
-      if (state.route !== 'system' || state.journeyMode) {
-        state.journeyMode = false;
-        switchRoute('system', { resetView: false });
-      }
-      selectBody(btn.dataset.jump);
-    });
-  });
-}
-
-function bindDragToPan() {
-  if (!orreryStage) return;
-  let dragging = false;
-  let startX = 0;
-  let startY = 0;
-  let startPanX = 0;
-  let startPanY = 0;
-
-  orreryStage.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button') || e.target.closest('input')) return;
-    dragging = true;
-    startX = e.clientX;
-    startY = e.clientY;
-    startPanX = state.panX;
-    startPanY = state.panY;
-    orreryStage.classList.add('is-dragging');
-    orreryStage.setPointerCapture?.(e.pointerId);
-  });
-
-  orreryStage.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    state.panX = startPanX + (e.clientX - startX);
-    state.panY = startPanY + (e.clientY - startY);
-    applyTransformVars();
-  });
-
-  const endDrag = () => {
-    if (!dragging) return;
-    dragging = false;
-    orreryStage.classList.remove('is-dragging');
-  };
-  orreryStage.addEventListener('pointerup', endDrag);
-  orreryStage.addEventListener('pointercancel', endDrag);
-}
-
 function bindEvents() {
   document.querySelectorAll('#main-nav [data-route]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -578,72 +367,65 @@ function bindEvents() {
     });
   });
 
-  // All "← Back to Solar System" buttons across System, Journey, Compare, Quiz, Lab, About
   backOverviewBtn?.addEventListener('click', () => returnToOrbitOverview());
   document.querySelectorAll('[data-back-system]').forEach((btn) => {
     btn.addEventListener('click', () => returnToOrbitOverview());
   });
 
   document.getElementById('btn-play')?.addEventListener('click', () => {
-    state.pausedBeforeFocus = null;
     state.paused = !state.paused;
     updatePrefs({ paused: state.paused });
     syncToolbarLabels();
-    renderOrrery();
+    syncEngine();
   });
 
   document.getElementById('btn-speed')?.addEventListener('click', () => {
     const idx = SPEED_STEPS.indexOf(state.speed);
     state.speed = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
     state.paused = false;
-    state.pausedBeforeFocus = null;
     updatePrefs({ speed: state.speed, paused: false });
     syncToolbarLabels();
-    renderOrrery();
+    syncEngine();
   });
 
   document.getElementById('btn-scale')?.addEventListener('click', () => {
     state.scaleMode = state.scaleMode === 'compressed' ? 'realistic' : 'compressed';
-    state.zoom = getDefaultZoom();
-    state.panX = 0;
-    state.panY = 0;
     updatePrefs({ scaleMode: state.scaleMode });
     syncToolbarLabels();
-    renderOrrery();
+    syncEngine();
   });
 
   document.getElementById('btn-tilt')?.addEventListener('click', () => {
     state.tiltMode = state.tiltMode === 'tilted' ? 'topdown' : 'tilted';
     updatePrefs({ tiltMode: state.tiltMode });
     syncToolbarLabels();
-    renderOrrery();
+    syncEngine();
   });
 
   document.getElementById('btn-orbits')?.addEventListener('click', () => {
     state.showOrbits = !state.showOrbits;
     updatePrefs({ showOrbits: state.showOrbits });
     syncToolbarLabels();
-    renderOrrery();
+    syncEngine();
   });
 
   document.getElementById('btn-labels')?.addEventListener('click', () => {
     state.showLabels = !state.showLabels;
     updatePrefs({ showLabels: state.showLabels });
     syncToolbarLabels();
-    renderOrrery();
+    syncEngine();
   });
 
   document.getElementById('btn-moons')?.addEventListener('click', () => {
     state.showMoons = !state.showMoons;
     updatePrefs({ showMoons: state.showMoons });
     syncToolbarLabels();
-    renderOrrery();
+    syncEngine();
   });
 
   document.getElementById('btn-journey')?.addEventListener('click', () => {
     stopTour();
     state.journeyMode = !state.journeyMode;
-    updatePrefs({ viewMode: state.journeyMode ? 'journey' : 'system' });
     syncToolbarLabels();
     switchRoute('system', { resetView: false });
   });
@@ -660,33 +442,15 @@ function bindEvents() {
   });
 
   document.getElementById('btn-zoom-in')?.addEventListener('click', () => {
-    state.zoom = clampZoom(state.zoom + 0.35);
-    applyTransformVars();
+    engine.setZoom(engine.targetCam.zoom * 1.28);
   });
   document.getElementById('btn-zoom-out')?.addEventListener('click', () => {
-    state.zoom = clampZoom(state.zoom - 0.35);
-    applyTransformVars();
+    engine.setZoom(engine.targetCam.zoom / 1.28);
   });
   zoomSlider?.addEventListener('input', (e) => {
-    state.zoom = clampZoom(Number(e.target.value) / 100);
-    applyTransformVars();
+    engine.setZoom(Number(e.target.value) / 100);
   });
   document.getElementById('btn-reset')?.addEventListener('click', () => returnToOrbitOverview());
-
-  // Smooth wheel zoom inside system viewport (25% -> 450%)
-  systemViewport?.addEventListener(
-    'wheel',
-    (e) => {
-      if (state.route !== 'system' || state.journeyMode) return;
-      e.preventDefault();
-      const step = state.zoom >= 2 ? 0.25 : 0.14;
-      state.zoom = clampZoom(state.zoom + (e.deltaY > 0 ? -step : step));
-      applyTransformVars();
-    },
-    { passive: false }
-  );
-
-  bindDragToPan();
 
   // Mobile nav drawer toggle
   const menuBtn = document.getElementById('btn-mobile-menu');
@@ -715,11 +479,9 @@ function bindEvents() {
     if (e.key === 'Escape' || (e.key.toLowerCase() === 'r' && state.route === 'system')) {
       returnToOrbitOverview();
     } else if ((e.key === '+' || e.key === '=') && state.route === 'system' && !state.journeyMode) {
-      state.zoom = clampZoom(state.zoom + 0.35);
-      applyTransformVars();
+      engine.setZoom(engine.targetCam.zoom * 1.28);
     } else if ((e.key === '-' || e.key === '_') && state.route === 'system' && !state.journeyMode) {
-      state.zoom = clampZoom(state.zoom - 0.35);
-      applyTransformVars();
+      engine.setZoom(engine.targetCam.zoom / 1.28);
     } else if (e.key === ' ') {
       if (state.route === 'system' && !state.journeyMode) {
         e.preventDefault();
@@ -735,10 +497,6 @@ function bindEvents() {
       document.getElementById('btn-labels')?.click();
     }
   });
-
-  window.addEventListener('resize', () => {
-    if (state.route === 'system' && !state.journeyMode) renderOrrery();
-  });
 }
 
 // Init
@@ -747,4 +505,4 @@ buildQuickJumpBar();
 syncToolbarLabels();
 bindEvents();
 switchRoute('system');
-starfield.start();
+engine.start();

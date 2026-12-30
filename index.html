@@ -57,12 +57,14 @@
           <span id="fps-badge" class="hud-pill fps-pill" aria-label="Animation frame rate">60 FPS</span>
         </div>
 
-        <div id="orrery-stage" class="orrery-stage" role="region" aria-label="Interactive orbiting planets"></div>
+        <div id="hero-intro-pill" class="hero-intro-pill">
+          <strong>Explore Our Solar System</strong> · Click any planet or the Sun to fly in &amp; zoom
+        </div>
 
         <div class="system-zoom-stack" role="group" aria-label="Zoom and pan controls">
           <span id="zoom-readout" class="zoom-readout" aria-live="polite">100%</span>
           <button type="button" class="icon-btn" id="btn-zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
-          <input type="range" id="zoom-slider" class="zoom-slider" min="25" max="450" step="5" value="100" aria-label="3D zoom level" title="Drag to zoom completely in or out" />
+          <input type="range" id="zoom-slider" class="zoom-slider" min="25" max="600" step="5" value="100" aria-label="3D zoom level" title="Drag to zoom completely in or out" />
           <button type="button" class="icon-btn" id="btn-zoom-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
           <button type="button" class="icon-btn" id="btn-reset" title="Back to full Solar System view (Esc / R)" aria-label="Reset zoom and view">↺</button>
         </div>
