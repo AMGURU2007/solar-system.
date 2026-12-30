@@ -1,13 +1,14 @@
 # Solar System Explorer
 
-An interactive, cinematic **3D Solar System Explorer** web application built with **HTML5, CSS3, Bootstrap 5, Vanilla ES6 JavaScript Modules, JSON, LocalStorage, and Three.js (WebGL)** — engineered as a Semester III JavaScript Capstone Project with **zero build step**, **zero paid APIs**, and **100% offline-safe visuals**.
+> Semester III Individual Web Development Capstone Project | KG College of Arts and Science | Batch 2025–28 (Academic Year 2026–2027)
 
-> **Live Deployment Target:** `https://AMGURU2007.github.io/solar-system-explorer/`
+## Live Demo
+- **GitHub Repository:** `https://github.com/AMGURU2007/solar-system.`
+- **GitHub Pages:** `https://amguru2007.github.io/solar-system./` *(enable in Settings → Pages)*
+- **Netlify (Primary):** *Pending user deploy via `netlify.toml` (connect GitHub repo on app.netlify.com)*
+- **Vercel (Backup):** *Pending user deploy via `vercel.json` (import GitHub repo on vercel.com)*
 
----
-
-## Project Metadata
-
+## Student Metadata
 | Field | Details |
 | :--- | :--- |
 | **Project Title** | Solar System Explorer |
@@ -15,82 +16,90 @@ An interactive, cinematic **3D Solar System Explorer** web application built wit
 | **Register Number** | 25BCS217 |
 | **Trainer In-Charge** | Ms. Gowri |
 | **Institution** | KG College of Arts and Science |
-| **Academic Year** | 2026–2027 \| **Semester:** III |
-| **Category** | JavaScript Capstone Project |
+| **Semester / Year** | Semester III · 2026–2027 |
 
----
+## Problem Statement
+Standard textbook diagrams drastically distort planetary sizes, orbital distances, and year lengths. **Solar System Explorer** gives students and educators a fast, zero-dependency, interactive astronomy explorer built strictly with **HTML5, CSS3, 2D Canvas, and Vanilla ES6 JavaScript**—featuring true NASA orbital ratios, explicit scale comparisons, dynamic quizzes, guided tours, and a mobile-friendly vertical Space Journey.
 
-## All 8 Interactive Screens
+## Features
+- [x] **System View (CSS3 Orbits + 2D Canvas Starfield):** Sun + 8 planets animated via GPU-composited `@keyframes` & `transform: rotate()`, spectral twinkling stars, Milky Way dust band, Asteroid Belt, shooting stars, and live **FPS readout**.
+- [x] **Accurate Orbital Ratios:** Exact NASA sidereal ratios (`Neptune = 164.77× Earth = 684.12× Mercury`), plus **Pause/Play**, **`0.5× / 1× / 10× / 100× / 500×`** speeds, **3D Tilt / Top-Down** toggle, and **Orbits / Labels / Moons** toggles.
+- [x] **Compressed (`√AU`) vs Realistic AU Scale Toggle:** Dynamically repositions orbits and prints explicit `1 px ≈ X million km` readouts.
+- [x] **Planet Detail Slide-Over Drawer:** **16 NASA data points per body**, Earth comparison bars, atmosphere bars, fun facts, inline weight/jump calculator, **ISRO/NASA/ESA/JAXA mission profiles**, **Print Fact Card** (`@media print`), visited tracking, and `< Prev` / `Next >`.
+- [x] **Moons (Stretch Goal):** Earth’s Moon and Jupiter’s 4 Galilean moons (Io, Europa, Ganymede, Callisto).
+- [x] **Compare Screen:** Select **2 to 4 bodies** side by side with proportional diameter circles (`1 px = X km`), linear vs `√AU` distance bar, and full metric matrix.
+- [x] **Dynamic Dataset-Driven Quiz:** MCQs generated **100% from `js/planets.js`** + interactive **“Order the Planets”** mini-game + `localStorage` best score/streak/accuracy tracking.
+- [x] **Gravity Lab, Mission Timeline & Facts (Stretch Goals):** Full 10-body “What if you landed on…?” weight & jump calculator with validation, agency-filterable mission timeline, and searchable/bookmarkable fact cards (`localStorage`).
+- [x] **Guided Tour Mode:** Auto-advances Sun → Neptune with narration text, progress bar, Prev/Next/Stop.
+- [x] **Mobile-First Vertical Journey (`≤ 768px`):** Auto-switches to a scrollable Sun-to-Neptune journey on small phones (`320px–375px`).
+- [x] **Accessibility & Dual Theme:** Semantic HTML5 landmarks, skip link, `:focus-visible`, `prefers-reduced-motion`, keyboard navigation (`Tab`, `Enter`, `Esc`, `Space`, `←`/`→`, `O`, `L`, `1–4`), and **Deep Space / Day-Sky** theme toggle.
 
-1. **Home / Landing Page:** Deep-space starfield, partial blazing Sun top-right, sweeping elliptical orbit arcs, clickable floating planets with pointer labels, centered title with electric cyan underline, `Explore Solar System` + `Take Space Quiz` CTAs, and academic metadata bar.
-2. **Interactive 3D Solar System:** Fullscreen Three.js + `OrbitControls` scene, 900-rock `InstancedMesh` Asteroid Belt, orbiting moons, raycast selection with **cyan targeting reticle**, top-center `Looking at: [Planet]` pill, right-hand **Telemetry Drawer** (with planet preview thumbnail), bottom-left **Revolution Speed slider + Play/Pause + Illustrative/Scientific Scale toggle**, bottom-center quick-nav dock, and bottom-right **Zoom / Reset Camera / Fullscreen** stack.
-3. **Planet Details Dashboard:** Dynamic planet switcher, interactive close-up 3D viewport with **Surface / Moons / Scale vs Earth** preview thumbnails, 2×4 key stats grid, atmosphere composition bars, and NASA highlights.
-4. **Planet Comparison:** Dual dropdown selectors, `Swap` button, quick presets, approved planet globe visuals with dashed relative-size ring guide, true physical diameter ratio summary, horizontal comparison bar charts, and difference-badged telemetry table.
-5. **Orbit Explorer Lab:** Dedicated interactive visual comparing **Rotation (Day/Night)** vs. **Revolution (Year)**, axial tilts, solstice/equinox markers, orbit trails, speed slider, and live synchronized telemetry counters.
-6. **Space Quiz:** 18 NASA-verified MCQs (defaulting to 10 randomized questions), progress bar, keyboard shortcuts (`1–4`, `Enter`), instant emerald/crimson feedback with explanations, animated SVG score ring, answer review, and LocalStorage best score persistence.
-7. **Space Facts:** Categorized cards, live search, Record Breakers highlight strip, LocalStorage bookmarks, and a **`Random Space Fact`** spotlight button.
-8. **About Project:** Complete student/academic metadata, project objectives, tech stack badges, 8-screen modular architecture breakdown, NASA data credits, and deployment links.
+## Tech Stack
+- **HTML5** (semantic landmarks, ARIA roles/live regions, `<canvas>`, `<noscript>`)
+- **CSS3** (custom properties, Flexbox, Grid, `@keyframes`, `transform`, 3D perspective, dual themes, `@media print`, `prefers-reduced-motion`)
+- **Vanilla JavaScript (ES6 Modules)** — DOM rendering, state, `localStorage`, Canvas animation loop
+- **Zero Frameworks / Zero Unauthorized Libraries** — No React, no Bootstrap, no Tailwind, no jQuery, no Three.js, zero external CDN dependencies
 
----
+## Screenshots
+| Planet Details Preview | Planet Comparison Preview | Space Quiz Preview | Orbit Lab Preview |
+| :---: | :---: | :---: | :---: |
+| <img src="./assets/images/ui-planet-details.jpg" alt="Planet details UI concept preview showing Earth stats" width="220" loading="lazy" /> | <img src="./assets/images/ui-planet-comparison.jpg" alt="Planet comparison UI concept preview showing side-by-side globes" width="220" loading="lazy" /> | <img src="./assets/images/ui-space-quiz.jpg" alt="Space quiz UI concept preview showing multiple-choice card" width="220" loading="lazy" /> | <img src="./assets/images/ui-orbit-explorer.jpg" alt="Orbit explorer UI concept preview showing planetary orbits" width="220" loading="lazy" /> |
 
 ## Folder Structure
-
 ```text
 solar-system-explorer/
 ├── index.html
-├── PROJECT_SPEC.md
-├── TODO.md
-├── README.md
-├── assets/
-│   ├── images/            # Approved UI panel mockups (Details, Compare, Orbit, Quiz)
-│   └── textures/          # Approved globe visuals (sun.jpg – uranus.jpg; Neptune uses procedural fallback)
 ├── css/
-│   ├── style.css
-│   └── responsive.css
+│   ├── style.css              # Design tokens, themes, orbits, components
+│   └── responsive.css         # Media queries, reduced-motion & print styles
 ├── js/
-│   ├── main.js            # 8-screen SPA router, HUD wiring & lifecycle pausing
-│   ├── textures.js        # Procedural HTML5 Canvas maps, Fresnel GLSL shader & Neptune fallback
-│   ├── solar-system.js    # HeroSceneController, SolarSystem3D, scale toggle & PlanetDetailViewport
-│   ├── planets.js         # Telemetry Drawer, Planet Details, Space Facts & Random Fact button
-│   ├── comparison.js      # Side-by-side globe cards, diameter ratio ring, bar charts & diff badges
-│   ├── orbit-explorer.js  # Rotation vs. Revolution & Seasons interactive module
-│   ├── quiz.js            # MCQ engine, instant feedback, SVG score ring & LocalStorage stats
-│   └── storage.js         # LocalStorage wrapper (quiz score, last planet, scaleMode, bookmarks)
+│   ├── app.js                 # Entry point, routing, state, shortcuts, tour
+│   ├── planets.js             # Single source of truth dataset (16+ points/body)
+│   ├── storage.js             # Safe localStorage wrapper
+│   ├── starfield.js           # 2D Canvas starfield, Asteroid Belt & FPS meter
+│   ├── ui.js                  # Orrery, Journey, Detail Drawer & Lab renderers
+│   ├── compare.js             # 2–4 body scale comparison module
+│   └── quiz.js                # Dataset-driven MCQ + Order-the-Planets engine
+├── assets/
+│   ├── icons/favicon.svg      # Local SVG emblem/favicon
+│   ├── fonts/README.md        # Offline system geometric stack documentation
+│   ├── images/                # UI preview screenshots
+│   └── textures/planets/      # Optimized local NASA/Solar System Scope maps (~815 KB)
 ├── data/
-│   ├── planets.json       # NASA-accurate dataset for Sun + 8 planets + 12 extra facts
-│   └── quiz.json          # 18 astronomy MCQs (4 options, answer index, explanation)
-└── docs/
-    └── PROJECT_REPORT.md  # Complete 8-chapter Capstone Report + Test Cases + Viva Q&A
+│   └── seed.json              # Synchronized JSON export of js/planets.js
+├── docs/
+│   ├── proposal.md            # Step 1 one-page proposal
+│   ├── testing-report.md      # Orbital ratios, checklist & Viva Q&A
+│   └── wireframes/            # Mobile (375px), Tablet (768px), Desktop (1440px) SVGs
+├── .gitignore
+├── netlify.toml
+├── vercel.json
+└── README.md
 ```
 
-> **Note on Neptune Asset:** Approved globe renders (`assets/textures/*.jpg`) are included for Sun, Mercury, Venus, Earth, Mars, Jupiter, Saturn, and Uranus. Neptune hit the image-generation quota limit (`HTTP 429`), so it uses our seamless offline procedural deep-cobalt methane Canvas/WebGL render in `js/textures.js` with zero broken image links.
+## How to Run Locally
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/AMGURU2007/solar-system..git
+   ```
+2. Open the folder in **VS Code**.
+3. Right-click `index.html` → **Open with Live Server** (or run any static HTTP server, e.g. `npx serve .` — required for ES6 modules).
 
----
+## API Used
+**None.** Zero external runtime APIs are called. All planetary data is bundled locally inside `js/planets.js` (and `data/seed.json`), and all textures live locally in `assets/textures/planets/`.
 
-## Running Locally (VS Code Live Server)
+## Known Limitations
+- All state (quiz high scores, visited planets, bookmarks, theme, preferences) persists per browser in `localStorage`—not synced across devices.
+- In CSS **Realistic AU** mode, horizontal scrolling/zooming is required to inspect outer giants because true interplanetary space is vast.
+- Live Netlify and Vercel URLs require connecting the repository inside the student’s own accounts.
 
-Because the app uses **ES6 Modules** and `fetch()` for JSON data files, serve it over HTTP rather than double-clicking `index.html`:
+## AI Tool Usage Declaration
+- **Tool Used:** Antigravity AI coding assistant (Google DeepMind).
+- **Parts Assisted:** Modular refactoring to strict zero-library HTML5/CSS3/Vanilla JS, optimizing NASA equirectangular texture sizes, drafting documentation (`proposal.md`, `testing-report.md`, SVG wireframes), and generating initial UI concept previews in `assets/images/`.
+- **Student Review & Ownership:** All project requirements, NASA/ISRO/ESA factual checks, handbook compliance decisions, final testing, deployment, and viva explanations are reviewed and owned by **GURUPRASATH A M (`25BCS217`)**.
 
-1. Open the `solar-system-explorer` folder in **VS Code**.
-2. Install the **Live Server** extension (`ritwickdey.LiveServer`).
-3. Right-click `index.html` and choose **Open with Live Server**.
-4. Open `http://127.0.0.1:5500/index.html`.
-
----
-
-## GitHub Pages Deployment
-
-1. Push the repository to GitHub (`solar-system-explorer`, branch `main`).
-2. Open **Settings → Pages**.
-3. Set **Source** to **Deploy from a branch** → Branch: `main`, Folder: `/ (root)` → **Save**.
-4. Your live app will be available at `https://AMGURU2007.github.io/solar-system-explorer/`.
-
----
-
-## Credits
-
-- **Student:** GURUPRASATH A M (`25BCS217`)
-- **Trainer In-Charge:** Ms. Gowri
-- **Institution:** KG College of Arts and Science (2026–2027, Semester III)
-- **Data Reference:** NASA Planetary Fact Sheet (public educational reference)
-- **Full Documentation:** [`docs/PROJECT_REPORT.md`](./docs/PROJECT_REPORT.md)
+## Acknowledgements & Licences
+- **Planetary Fact Sheet:** NASA Goddard Space Flight Center (public educational data).
+- **Mission Data:** ISRO, NASA, ESA, and JAXA public mission pages.
+- **Planet Textures:** Solar System Scope (`https://www.solarsystemscope.com/textures/`), licensed under **CC BY 4.0** (based on NASA elevation and imagery data).
+- **Web Standards Reference:** MDN Web Docs.
