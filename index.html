@@ -1,121 +1,172 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Solar System Explorer — Photorealistic 3D</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <link rel="stylesheet" href="./styles.css" />
-
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
-    }
-  }
-  </script>
+  <meta name="description" content="Interactive Solar System Explorer built with pure HTML5, CSS3 animations, HTML5 2D Canvas, and Vanilla ES6 JavaScript. Explore NASA/ISRO/ESA planet facts, scale comparisons, dynamic quizzes, guided tours, and gravity calculations." />
+  <meta name="theme-color" content="#030712" />
+  <meta name="author" content="GURUPRASATH A M (25BCS217)" />
+  <title>Solar System Explorer — Interactive Astronomy Web App</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/responsive.css" />
 </head>
 <body>
-  <div id="scene-container" class="scene-container" aria-label="Interactive 3D Solar System"></div>
-  <div id="labels-layer" class="labels-layer" aria-hidden="true"></div>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
 
-  <!-- Minimal Loading Overlay -->
-  <div id="loading-overlay" class="loading-overlay">
-    <div class="loader-ring"></div>
-    <div id="loading-status" class="loader-sub">Loading 2K textures…</div>
-  </div>
+  <canvas id="starfield-canvas" class="starfield-canvas" aria-hidden="true"></canvas>
 
-  <!-- Always-Visible Two-Row Floating Bottom Dock -->
-  <nav id="bottom-dock" class="bottom-dock" aria-label="Solar system controls">
-    <!-- Row 1: Planet Quick-Jump Bar (10 Bodies) -->
-    <div id="body-dock" class="dock-row dock-bodies" role="group" aria-label="Jump to celestial body"></div>
-
-    <!-- Row 2: Controls & Demo Tools -->
-    <div class="dock-row dock-tools" role="group" aria-label="Simulation and camera tools">
-      <button id="btn-play-pause" type="button" class="tool-pill active" title="Play / Pause (Space)">
-        <svg id="icon-pause" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-        <svg id="icon-play" class="hidden" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>
-        <span id="play-label">Pause</span>
-      </button>
-
-      <button id="btn-speed" type="button" class="tool-pill" title="Cycle orbital speed (0.5x → 1x → 2.5x)">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 14l4-4"/><circle cx="12" cy="14" r="8"/></svg>
-        <span id="speed-label">1×</span>
-      </button>
-
-      <button id="btn-toggle-orbits" type="button" class="tool-pill active" title="Toggle orbital rings (O)">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="9" ry="4.5" transform="rotate(-22 12 12)"/></svg>
-        <span>Orbits</span>
-      </button>
-
-      <button id="btn-toggle-labels" type="button" class="tool-pill active" title="Toggle labels (L)">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>
-        <span>Labels</span>
-      </button>
-
-      <button id="btn-view-mode" type="button" class="tool-pill" title="Switch 3D / Top-Down orbital view">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
-        <span id="view-label">3D View</span>
-      </button>
-
-      <button id="btn-scale-mode" type="button" class="tool-pill" title="Switch Visual / True Size scale">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="12" r="2.5"/><circle cx="16.5" cy="12" r="5"/></svg>
-        <span id="scale-label">Visual</span>
-      </button>
-
-      <button id="btn-auto-tour" type="button" class="tool-pill" title="Hands-free guided tour (Sun → Neptune)">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        <span id="tour-label">Auto-Tour</span>
-      </button>
-
-      <button id="btn-reset-cam" type="button" class="tool-pill" title="Reset Full Solar System view (R / Esc)">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-        <span>Reset</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- Right-Side Clean Scrollable Explainer Panel (Zero Thumbnail, Zero Overlap) -->
-  <aside id="info-panel" class="info-panel" aria-label="Celestial body details" aria-hidden="true">
-    <div class="panel-header">
-      <div class="panel-heading-group">
-        <span id="panel-class" class="panel-badge">Terrestrial Planet</span>
-        <h1 id="panel-title" class="panel-title">Earth</h1>
-        <p id="panel-tagline" class="panel-tagline">The Blue Marble</p>
-      </div>
-      <div class="panel-header-actions">
-        <button id="btn-close-panel" type="button" class="icon-close" title="Close (Esc)" aria-label="Close panel">×</button>
+  <header class="site-header">
+    <div class="brand-group">
+      <img src="./assets/icons/favicon.svg" alt="Solar System Explorer emblem" class="brand-logo" width="32" height="32" />
+      <div class="brand-text">
+        <span class="brand-title">Solar System Explorer</span>
+        <span class="brand-sub">GURUPRASATH A M · 25BCS217 · Sem III</span>
       </div>
     </div>
 
-    <button id="btn-back-system" type="button" class="btn-back-system">← Back to Solar System</button>
+    <button type="button" id="btn-mobile-menu" class="mobile-menu-btn" aria-expanded="false" aria-controls="main-nav" aria-label="Toggle navigation menu">
+      ☰ Menu
+    </button>
 
-    <div class="panel-scroll">
-      <p id="panel-overview" class="panel-overview"></p>
+    <nav id="main-nav" class="main-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-btn active" data-route="system" aria-current="page">System</button>
+      <button type="button" class="nav-btn" data-route="compare">Compare</button>
+      <button type="button" class="nav-btn" data-route="quiz">Quiz</button>
+      <button type="button" class="nav-btn" data-route="lab">Lab &amp; Facts</button>
+      <button type="button" class="nav-btn" data-route="about">About</button>
+      <button type="button" class="nav-btn theme-btn" id="btn-theme" title="Toggle Deep Space / Day Sky theme">Day Sky</button>
+    </nav>
+  </header>
 
-      <div class="panel-section-label">Key Facts</div>
-      <div id="panel-specs" class="specs-grid"></div>
-
-      <div class="panel-section-label">Atmosphere &amp; Surface</div>
-      <div id="panel-atmo" class="atmo-list"></div>
-
-      <div class="panel-section-label">Notable Space Missions</div>
-      <div id="panel-missions" class="missions-list"></div>
-
-      <button id="btn-moon-link" type="button" class="btn-moon-link hidden">Inspect Moon →</button>
+  <noscript>
+    <div class="noscript-banner">
+      JavaScript is required to run the interactive Solar System orbits, comparison lab, and quiz. Please enable JavaScript in your browser settings.
     </div>
+  </noscript>
 
-    <div class="panel-footer">
-      <button id="btn-prev-body" type="button" class="btn-nav-sm" title="Previous (←)">‹ Prev</button>
-      <button id="btn-next-body" type="button" class="btn-nav-sm" title="Next (→)">Next ›</button>
-    </div>
-  </aside>
+  <main id="main-content" class="main-content">
+    <!-- 1. SYSTEM VIEW (CSS @keyframes Orbits + Canvas Starfield + Vertical Mobile Journey) -->
+    <section class="app-view is-active" data-view="system" aria-label="Solar System explorer">
+      <div id="system-viewport" class="system-viewport">
+        <div class="system-hud-top">
+          <p id="scale-readout" class="hud-pill" aria-live="polite">Compressed √AU spacing · Neptune = 164.8× Earth</p>
+          <span id="fps-badge" class="hud-pill fps-pill" aria-label="Animation frame rate">60 FPS</span>
+        </div>
 
-  <script type="module" src="./js/main.js"></script>
+        <div id="orrery-stage" class="orrery-stage" role="region" aria-label="Interactive orbiting planets"></div>
+
+        <div class="system-zoom-stack" role="group" aria-label="Zoom controls">
+          <button type="button" class="icon-btn" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+          <button type="button" class="icon-btn" id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+          <button type="button" class="icon-btn" id="btn-reset" title="Reset view (Esc)" aria-label="Reset view">↺</button>
+        </div>
+
+        <div class="bottom-dock" role="region" aria-label="Orbit simulation controls">
+          <div id="quick-jump-bar" class="dock-row dock-jumps" role="group" aria-label="Jump to celestial body"></div>
+          <div class="dock-row dock-tools" role="group" aria-label="Simulation tools">
+            <button type="button" class="tool-btn active" id="btn-play" aria-pressed="true" title="Play or Pause (Space)">⏸ Pause</button>
+            <button type="button" class="tool-btn" id="btn-speed" title="Cycle orbital speed (0.5×, 1×, 10×, 100×, 500×)">Speed: 1×</button>
+            <button type="button" class="tool-btn" id="btn-scale" title="Toggle Compressed √AU vs Realistic AU distances">Scale: Compressed</button>
+            <button type="button" class="tool-btn" id="btn-tilt" title="Toggle 3D Tilted perspective vs Top-Down map">View: 3D Tilt</button>
+            <button type="button" class="tool-btn active" id="btn-orbits" aria-pressed="true" title="Toggle orbit rings (O)">Orbits</button>
+            <button type="button" class="tool-btn active" id="btn-labels" aria-pressed="true" title="Toggle labels (L)">Labels</button>
+            <button type="button" class="tool-btn active" id="btn-moons" aria-pressed="true" title="Toggle Earth & Jupiter moons">Moons</button>
+            <button type="button" class="tool-btn" id="btn-journey" title="Switch to vertical scrollable Journey view">Journey View</button>
+            <button type="button" class="tool-btn" id="btn-tour" title="Start auto-advancing guided tour">Guided Tour</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vertical Scrollable Journey (auto-default on ≤768px mobile screens) -->
+      <div id="journey-view" class="page-wrap hidden"></div>
+    </section>
+
+    <!-- 2. COMPARE SCREEN -->
+    <section class="app-view" data-view="compare" aria-label="Compare celestial bodies">
+      <div id="compare-root" class="page-wrap"></div>
+    </section>
+
+    <!-- 3. DYNAMIC DATASET-DRIVEN QUIZ SCREEN -->
+    <section class="app-view" data-view="quiz" aria-label="Space quiz">
+      <div id="quiz-root" class="page-wrap"></div>
+    </section>
+
+    <!-- 4. GRAVITY LAB, MISSION TIMELINE & SEARCHABLE FACTS -->
+    <section class="app-view" data-view="lab" aria-label="Gravity calculator, mission timeline, and facts">
+      <div id="lab-root" class="page-wrap"></div>
+    </section>
+
+    <!-- 5. ABOUT & ARCHITECTURE -->
+    <section class="app-view" data-view="about" aria-label="About this project">
+      <div class="page-wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Semester III JavaScript Capstone Project</p>
+            <h2>About Solar System Explorer</h2>
+            <p class="section-sub">Built with 100% pure <strong>HTML5, CSS3, HTML5 2D Canvas, Vanilla ES6 Modules, and LocalStorage</strong>—zero frameworks, zero external JS/CSS libraries, and zero build step.</p>
+          </div>
+        </div>
+
+        <div class="about-grid">
+          <article class="glass-card">
+            <h3>Project Metadata</h3>
+            <dl class="meta-dl">
+              <dt>Project Title</dt><dd>Solar System Explorer</dd>
+              <dt>Student Name</dt><dd>GURUPRASATH A M</dd>
+              <dt>Register Number</dt><dd>25BCS217</dd>
+              <dt>Trainer In-Charge</dt><dd>Ms. Gowri</dd>
+              <dt>Institution</dt><dd>KG College of Arts and Science</dd>
+              <dt>Academic Year</dt><dd>2026–2027 · Semester III</dd>
+            </dl>
+          </article>
+
+          <article class="glass-card">
+            <h3>Engineering Highlights</h3>
+            <ul class="facts-ul">
+              <li><strong>Pure CSS3 Orbits:</strong> GPU-composited <code>@keyframes</code> + <code>transform: rotate()</code> with exact NASA sidereal ratios (Neptune = 164.8× Earth = 684.1× Mercury).</li>
+              <li><strong>2D Canvas Starfield:</strong> Spectral O/B/A/F/G/K/M twinkling stars, Milky Way dust band, Asteroid Belt, shooting stars, and live FPS meter.</li>
+              <li><strong>Single Source Dataset:</strong> One ES6 module (<code>js/planets.js</code>) drives System View, Journey, Details, Compare, Quiz, Tour, and Gravity Lab.</li>
+              <li><strong>Strict Rule Compliance:</strong> Zero React/Bootstrap/jQuery/Three.js, mobile-first 375px vertical journey, <code>localStorage</code> persistence, keyboard navigation, and Day-Sky theme.</li>
+            </ul>
+          </article>
+
+          <article class="glass-card">
+            <h3>Keyboard Shortcuts</h3>
+            <div class="shortcut-grid">
+              <span><kbd>Tab</kbd> / <kbd>Enter</kbd></span><span>Browse &amp; open any planet</span>
+              <span><kbd>Space</kbd></span><span>Pause / Resume orbits</span>
+              <span><kbd>←</kbd> / <kbd>→</kbd></span><span>Previous / Next body</span>
+              <span><kbd>O</kbd> / <kbd>L</kbd></span><span>Toggle Orbits / Labels</span>
+              <span><kbd>Esc</kbd></span><span>Close drawer / Stop tour</span>
+              <span><kbd>1</kbd>–<kbd>4</kbd></span><span>Answer Quiz MCQ</span>
+            </div>
+          </article>
+
+          <article class="glass-card">
+            <h3>Data &amp; Texture Credits</h3>
+            <ul class="facts-ul">
+              <li>Planetary statistics verified against the <strong>NASA Planetary Fact Sheet</strong>.</li>
+              <li>Mission profiles sourced from <strong>ISRO</strong> (Aditya-L1, Chandrayaan-3, Mangalyaan), <strong>NASA</strong>, <strong>ESA</strong>, and <strong>JAXA</strong>.</li>
+              <li>Equirectangular planet textures optimized locally from <strong>Solar System Scope</strong> (CC BY 4.0, NASA imagery basis).</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Guided Tour Narration Banner -->
+  <div id="tour-banner" class="tour-banner hidden" role="region" aria-live="polite" aria-label="Guided tour narration"></div>
+
+  <!-- Planet Detail Slide-Over Drawer -->
+  <aside id="detail-panel" class="detail-panel" aria-labelledby="detail-title" aria-hidden="true"></aside>
+
+  <footer class="site-footer">
+    <span>Solar System Explorer · GURUPRASATH A M (25BCS217) · KG College of Arts and Science</span>
+    <span>Data: NASA Planetary Fact Sheet · Pure HTML5 · CSS3 · Vanilla JS</span>
+  </footer>
+
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>
