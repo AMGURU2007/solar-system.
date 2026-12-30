@@ -1,444 +1,625 @@
-/* ==========================================================================
-   SOLAR SYSTEM EXPLORER — Data Loader, Telemetry Drawer, Details & Facts
-   Integrates approved local globe renders (assets/textures/*.jpg) with
-   seamless offline procedural Canvas fallback (including Neptune).
-   ========================================================================== */
+/**
+ * Solar System Explorer — Single Source of Truth Dataset
+ * Sources: NASA Planetary Fact Sheet, ISRO, ESA (public educational data).
+ * Every screen (System View, Mobile Journey, Detail Panel, Compare, Quiz,
+ * Tour, Gravity Lab, Mission Timeline) is driven directly from this module.
+ */
 
-import { drawShadedPlanet2D } from './textures.js';
-import { Storage } from './storage.js';
+export const BASE_EARTH_ORBIT_SECONDS = 16;
 
-const thumbDataUrlCache = new Map();
+export const CELESTIAL_BODIES = [
+  {
+    id: 'sun',
+    order: 0,
+    isPlanet: false,
+    name: 'Sun',
+    type: 'G-Type Main-Sequence Star',
+    category: 'star',
+    tagline: 'Nuclear Fusion Heart of the Solar System',
+    colour: '#f59e0b',
+    glowColour: 'rgba(245, 158, 11, 0.55)',
+    texture: './assets/textures/planets/sun.jpg',
+    fallbackGradient: 'radial-gradient(circle at 38% 35%, #fff6c2 0%, #f59e0b 48%, #c2410c 85%, #7c2d12 100%)',
+    diameterKm: 1392700,
+    massKg: 1.989e30,
+    massLabel: '1.989 × 10³⁰ kg',
+    earthMassRatio: 332946,
+    distanceKm: 0,
+    distanceAU: 0,
+    orbitalPeriodDays: 0,
+    orbitalPeriodLabel: '230M yr (galactic)',
+    orbitalVelocityKms: 0,
+    dayLengthHours: 609.12,
+    dayLengthLabel: '25.4 days (equator)',
+    rotationDirection: 'prograde',
+    axialTiltDeg: 7.25,
+    moonsCount: 0,
+    notableMoons: [],
+    gravity: 274.0,
+    meanTempC: 5505,
+    tempRangeLabel: '5,505 °C surface · 15M °C core',
+    densityGcm3: 1.408,
+    escapeVelocityKms: 617.7,
+    discovery: 'Ancient (Prehistoric)',
+    visualSizePx: 76,
+    atmosphere: [
+      { gas: 'Hydrogen (H)', pct: 73.5 },
+      { gas: 'Helium (He)', pct: 24.9 },
+      { gas: 'Oxygen, Carbon & Neon', pct: 1.6 }
+    ],
+    overview:
+      'Containing 99.86% of the entire Solar System’s mass, the Sun is a magnetized plasma sphere powered by nuclear fusion in its 15-million-degree core. Its light, heat, and solar wind govern every orbit and climate around it.',
+    narration:
+      'Our journey begins at the Sun—a boiling star 109 times wider than Earth. Every second, it fuses 600 million tons of hydrogen into helium, lighting all eight planets across billions of kilometers.',
+    facts: [
+      'Around 1.3 million Earths could fit inside the Sun’s volume.',
+      'Sunlight takes roughly 8 minutes and 20 seconds to reach Earth.',
+      'The Sun accounts for 99.86% of all mass in the Solar System.',
+      'Its outer corona burns hotter than 1,000,000 °C—far hotter than the surface.'
+    ],
+    missions: [
+      { name: 'Aditya-L1', agency: 'ISRO', year: 2023, summary: 'India’s first solar observatory stationed at Sun-Earth L1 to study the corona and solar wind.' },
+      { name: 'Parker Solar Probe', agency: 'NASA', year: 2018, summary: 'Closest human-made spacecraft to the Sun, diving directly through the upper solar corona.' },
+      { name: 'Solar Orbiter', agency: 'ESA', year: 2020, summary: 'First mission capturing high-latitude images of the Sun’s polar regions.' }
+    ]
+  },
+  {
+    id: 'mercury',
+    order: 1,
+    isPlanet: true,
+    name: 'Mercury',
+    type: 'Terrestrial Planet',
+    category: 'terrestrial',
+    tagline: 'Swift Cratered World',
+    colour: '#a8a29e',
+    glowColour: 'rgba(168, 162, 158, 0.35)',
+    texture: './assets/textures/planets/mercury.jpg',
+    fallbackGradient: 'radial-gradient(circle at 35% 32%, #d6d3d1 0%, #8b8681 55%, #3d3a37 100%)',
+    diameterKm: 4879,
+    massKg: 3.301e23,
+    massLabel: '3.301 × 10²³ kg',
+    earthMassRatio: 0.055,
+    distanceKm: 57909050,
+    distanceAU: 0.387,
+    orbitalPeriodDays: 87.97,
+    orbitalPeriodLabel: '88.0 Earth days',
+    orbitalVelocityKms: 47.36,
+    dayLengthHours: 1407.6,
+    dayLengthLabel: '58.6 Earth days',
+    rotationDirection: 'prograde',
+    axialTiltDeg: 0.03,
+    moonsCount: 0,
+    notableMoons: [],
+    gravity: 3.7,
+    meanTempC: 167,
+    tempRangeLabel: '−180 °C to 430 °C',
+    densityGcm3: 5.427,
+    escapeVelocityKms: 4.25,
+    discovery: 'Ancient (Prehistoric)',
+    visualSizePx: 14,
+    atmosphere: [
+      { gas: 'Oxygen (Exosphere)', pct: 42 },
+      { gas: 'Sodium', pct: 29 },
+      { gas: 'Hydrogen & Helium', pct: 29 }
+    ],
+    overview:
+      'Mercury is the smallest and innermost planet, racing around the Sun faster than any other world. Because it has almost no atmosphere, temperatures swing dramatically between scorching daylight and freezing night.',
+    narration:
+      'First stop: Mercury. Shrunk around a huge iron core, this cratered world finishes an entire year in just 88 Earth days—moving at a blistering 47.4 kilometers every second.',
+    facts: [
+      'A single solar day (sunrise to sunrise) on Mercury lasts 176 Earth days—twice as long as its year.',
+      'Despite being closest to the Sun, Mercury is NOT the hottest planet (Venus is).',
+      'Mercury’s massive iron core makes up roughly 85% of the planet’s radius.',
+      'Water ice survives inside permanently shadowed craters at both poles.'
+    ],
+    missions: [
+      { name: 'BepiColombo', agency: 'ESA', year: 2018, summary: 'Joint ESA/JAXA dual-orbiter mission mapping Mercury’s surface and magnetic field.' },
+      { name: 'MESSENGER', agency: 'NASA', year: 2004, summary: 'First spacecraft to orbit Mercury, confirming polar water ice deposits.' }
+    ]
+  },
+  {
+    id: 'venus',
+    order: 2,
+    isPlanet: true,
+    name: 'Venus',
+    type: 'Terrestrial Planet',
+    category: 'terrestrial',
+    tagline: 'Earth’s Superheated Twin',
+    colour: '#eab308',
+    glowColour: 'rgba(234, 179, 8, 0.42)',
+    texture: './assets/textures/planets/venus.jpg',
+    fallbackGradient: 'radial-gradient(circle at 35% 32%, #fde68a 0%, #ca8a04 56%, #5c3a04 100%)',
+    diameterKm: 12104,
+    massKg: 4.867e24,
+    massLabel: '4.867 × 10²⁴ kg',
+    earthMassRatio: 0.815,
+    distanceKm: 108208000,
+    distanceAU: 0.723,
+    orbitalPeriodDays: 224.7,
+    orbitalPeriodLabel: '224.7 Earth days',
+    orbitalVelocityKms: 35.02,
+    dayLengthHours: -5832.5,
+    dayLengthLabel: '243 days (retrograde)',
+    rotationDirection: 'retrograde',
+    axialTiltDeg: 177.36,
+    moonsCount: 0,
+    notableMoons: [],
+    gravity: 8.87,
+    meanTempC: 464,
+    tempRangeLabel: '464 °C mean (lead melts)',
+    densityGcm3: 5.243,
+    escapeVelocityKms: 10.36,
+    discovery: 'Ancient (Prehistoric)',
+    visualSizePx: 20,
+    atmosphere: [
+      { gas: 'Carbon Dioxide (CO₂)', pct: 96.5 },
+      { gas: 'Nitrogen (N₂)', pct: 3.4 },
+      { gas: 'Sulfur Dioxide & Trace', pct: 0.1 }
+    ],
+    overview:
+      'Nearly identical to Earth in size, Venus is trapped in a runaway greenhouse effect beneath thick clouds of sulfuric acid. It is the hottest planet in our Solar System and rotates backwards.',
+    narration:
+      'Venus is Earth’s twin in size—but a scorching furnace under 92 times Earth’s air pressure. Its thick carbon-dioxide blanket holds heat at 464 degrees Celsius day and night.',
+    facts: [
+      'Venus is the hottest planet in the Solar System at 464 °C—hot enough to melt lead.',
+      'It spins backwards (retrograde), so the Sun rises in the west and sets in the east.',
+      'One sidereal rotation (243 Earth days) takes longer than one Venusian year (225 days).',
+      'Atmospheric pressure at the surface equals standing 900 meters underwater on Earth.'
+    ],
+    missions: [
+      { name: 'Akatsuki', agency: 'JAXA', year: 2010, summary: 'Weather orbiter studying Venus’s super-rotating cloud decks.' },
+      { name: 'Magellan', agency: 'NASA', year: 1989, summary: 'Radar-mapped 98% of Venus’s volcanic surface through thick clouds.' },
+      { name: 'Shukrayaan-1 (Planned)', agency: 'ISRO', year: 2028, summary: 'Proposed Indian orbiter to investigate Venus’s atmosphere and geology.' }
+    ]
+  },
+  {
+    id: 'earth',
+    order: 3,
+    isPlanet: true,
+    name: 'Earth',
+    type: 'Terrestrial Planet',
+    category: 'terrestrial',
+    tagline: 'The Blue Marble · Ocean World',
+    colour: '#38bdf8',
+    glowColour: 'rgba(56, 189, 248, 0.5)',
+    texture: './assets/textures/planets/earth.jpg',
+    cloudsTexture: './assets/textures/planets/earth-clouds.jpg',
+    fallbackGradient: 'radial-gradient(circle at 35% 32%, #7dd3fc 0%, #0284c7 48%, #0f172a 100%)',
+    diameterKm: 12742,
+    massKg: 5.972e24,
+    massLabel: '5.972 × 10²⁴ kg',
+    earthMassRatio: 1.0,
+    distanceKm: 149598023,
+    distanceAU: 1.0,
+    orbitalPeriodDays: 365.25,
+    orbitalPeriodLabel: '365.25 days (1 yr)',
+    orbitalVelocityKms: 29.78,
+    dayLengthHours: 23.93,
+    dayLengthLabel: '23h 56m',
+    rotationDirection: 'prograde',
+    axialTiltDeg: 23.44,
+    moonsCount: 1,
+    notableMoons: ['Moon (Luna)'],
+    gravity: 9.81,
+    meanTempC: 15,
+    tempRangeLabel: '−89 °C to 56 °C (15 °C avg)',
+    densityGcm3: 5.514,
+    escapeVelocityKms: 11.19,
+    discovery: 'Our Home World',
+    visualSizePx: 22,
+    moonLinkId: 'moon',
+    moonLinkLabel: 'Inspect Moon',
+    satellites: [{ id: 'moon', name: 'Moon', colour: '#cbd5e1', radiusPx: 20, sizePx: 6, periodSec: 2.2 }],
+    atmosphere: [
+      { gas: 'Nitrogen (N₂)', pct: 78.1 },
+      { gas: 'Oxygen (O₂)', pct: 20.9 },
+      { gas: 'Argon & CO₂', pct: 1.0 }
+    ],
+    overview:
+      'Earth is the only known world harboring liquid surface oceans, breathable oxygen-rich air, and life. Active plate tectonics, a protective magnetosphere, and a stabilizing Moon preserve its temperate climate.',
+    narration:
+      'Home sweet home. Sitting at exactly one Astronomical Unit from the Sun, Earth is the densest planet in the Solar System and the only known oasis of liquid water and life.',
+    facts: [
+      'Earth is the densest planet in the Solar System at 5.514 g/cm³.',
+      'About 71% of Earth’s surface is covered by liquid water oceans.',
+      'Our 23.44° axial tilt creates the four seasons across both hemispheres.',
+      'Earth’s magnetic field deflects charged solar-wind particles, producing auroras.'
+    ],
+    missions: [
+      { name: 'ISS', agency: 'NASA', year: 1998, summary: 'Continuously inhabited orbital laboratory operated by five partner space agencies.' },
+      { name: 'Copernicus Sentinel', agency: 'ESA', year: 2014, summary: 'Fleet of satellites tracking climate, oceans, forests, and air quality.' },
+      { name: 'Gaganyaan (Upcoming)', agency: 'ISRO', year: 2026, summary: 'India’s human spaceflight program preparing crewed low-Earth-orbit missions.' }
+    ]
+  },
+  {
+    id: 'moon',
+    order: 3.5,
+    isPlanet: false,
+    parentId: 'earth',
+    name: 'Moon',
+    type: 'Natural Satellite of Earth',
+    category: 'satellite',
+    tagline: 'Luna · Tidal Companion',
+    colour: '#cbd5e1',
+    glowColour: 'rgba(203, 213, 225, 0.35)',
+    texture: './assets/textures/planets/moon.jpg',
+    fallbackGradient: 'radial-gradient(circle at 35% 32%, #f1f5f9 0%, #94a3b8 58%, #334155 100%)',
+    diameterKm: 3474,
+    massKg: 7.342e22,
+    massLabel: '7.342 × 10²² kg',
+    earthMassRatio: 0.0123,
+    distanceKm: 384400,
+    distanceAU: 1.0,
+    distanceNote: '384,400 km from Earth',
+    orbitalPeriodDays: 27.32,
+    orbitalPeriodLabel: '27.3 days (around Earth)',
+    orbitalVelocityKms: 1.02,
+    dayLengthHours: 655.7,
+    dayLengthLabel: '27.3 d (tidally locked)',
+    rotationDirection: 'prograde',
+    axialTiltDeg: 6.68,
+    moonsCount: 0,
+    notableMoons: [],
+    gravity: 1.62,
+    meanTempC: -23,
+    tempRangeLabel: '−173 °C to 127 °C',
+    densityGcm3: 3.344,
+    escapeVelocityKms: 2.38,
+    discovery: 'Ancient (Prehistoric)',
+    visualSizePx: 9,
+    moonLinkId: 'earth',
+    moonLinkLabel: 'Back to Earth',
+    atmosphere: [
+      { gas: 'Ultra-thin Exosphere (He/Ar/Ne)', pct: 100 }
+    ],
+    overview:
+      'Earth’s Moon drives our ocean tides and steadies our planet’s axial tilt. Heavily cratered highlands and dark volcanic maria preserve 4.5 billion years of Solar System history.',
+    narration:
+      'Orbiting 384,400 kilometers from Earth, our Moon keeps the same face turned toward us through tidal locking. In 2023, ISRO’s Chandrayaan-3 achieved humanity’s first soft landing near its south pole.',
+    facts: [
+      'The Moon is drifting away from Earth by about 3.8 cm every year.',
+      'Its surface gravity is only 16.5% of Earth’s—you could jump 6 times higher.',
+      'Because it is tidally locked, we only ever see ~59% of its surface from Earth.',
+      'ISRO’s Chandrayaan-1 helped confirm water molecules inside lunar polar regions.'
+    ],
+    missions: [
+      { name: 'Chandrayaan-3', agency: 'ISRO', year: 2023, summary: 'First mission in history to land safely near the lunar south pole region.' },
+      { name: 'Apollo 11', agency: 'NASA', year: 1969, summary: 'First crewed lunar landing, delivering Neil Armstrong and Buzz Aldrin to Tranquility Base.' },
+      { name: 'Artemis II (Planned)', agency: 'NASA', year: 2026, summary: 'Next-generation crewed lunar flyby paving the way for sustained exploration.' }
+    ]
+  },
+  {
+    id: 'mars',
+    order: 4,
+    isPlanet: true,
+    name: 'Mars',
+    type: 'Terrestrial Planet',
+    category: 'terrestrial',
+    tagline: 'The Red Planet',
+    colour: '#ea580c',
+    glowColour: 'rgba(234, 88, 12, 0.42)',
+    texture: './assets/textures/planets/mars.jpg',
+    fallbackGradient: 'radial-gradient(circle at 35% 32%, #fb923c 0%, #c2410c 55%, #431407 100%)',
+    diameterKm: 6779,
+    massKg: 6.417e23,
+    massLabel: '6.417 × 10²³ kg',
+    earthMassRatio: 0.107,
+    distanceKm: 227939200,
+    distanceAU: 1.524,
+    orbitalPeriodDays: 686.98,
+    orbitalPeriodLabel: '687.0 Earth days (1.88 yr)',
+    orbitalVelocityKms: 24.07,
+    dayLengthHours: 24.62,
+    dayLengthLabel: '24h 37m (1 Sol)',
+    rotationDirection: 'prograde',
+    axialTiltDeg: 25.19,
+    moonsCount: 2,
+    notableMoons: ['Phobos', 'Deimos'],
+    gravity: 3.72,
+    meanTempC: -65,
+    tempRangeLabel: '−140 °C to 20 °C',
+    densityGcm3: 3.933,
+    escapeVelocityKms: 5.03,
+    discovery: 'Ancient (Prehistoric)',
+    visualSizePx: 17,
+    atmosphere: [
+      { gas: 'Carbon Dioxide (CO₂)', pct: 95.3 },
+      { gas: 'Nitrogen (N₂)', pct: 2.7 },
+      { gas: 'Argon & Oxygen', pct: 2.0 }
+    ],
+    overview:
+      'Colored crimson by iron-oxide dust, Mars hosts the Solar System’s tallest volcano (Olympus Mons) and grandest canyon system (Valles Marineris). Ancient deltas show liquid water once flowed on its surface.',
+    narration:
+      'Welcome to Mars—half the size of Earth, with a day nearly identical to ours at 24 hours and 37 minutes. Giant dust storms sweep across volcanoes three times taller than Mount Everest.',
+    facts: [
+      'Olympus Mons towers 21.9 km high—nearly 2.5 times Mount Everest.',
+      'Valles Marineris stretches over 4,000 km, wide enough to span the United States.',
+      'A Martian sunset appears blue because fine dust scatters red light away.',
+      'ISRO’s Mangalyaan reached Mars orbit on its very first attempt in 2014.'
+    ],
+    missions: [
+      { name: 'Mangalyaan (MOM)', agency: 'ISRO', year: 2013, summary: 'Made India the first nation to succeed at Mars orbit on its maiden attempt.' },
+      { name: 'Perseverance & Ingenuity', agency: 'NASA', year: 2020, summary: 'Explores Jezero Crater and achieved the first powered flight on another planet.' },
+      { name: 'Mars Express', agency: 'ESA', year: 2003, summary: 'Long-running orbiter mapping surface mineralogy and subsurface water ice.' }
+    ]
+  },
+  {
+    id: 'jupiter',
+    order: 5,
+    isPlanet: true,
+    name: 'Jupiter',
+    type: 'Gas Giant',
+    category: 'gas-giant',
+    tagline: 'King of the Planets',
+    colour: '#d97706',
+    glowColour: 'rgba(217, 119, 6, 0.4)',
+    texture: './assets/textures/planets/jupiter.jpg',
+    fallbackGradient: 'radial-gradient(circle at 35% 32%, #f3d2b3 0%, #c08457 48%, #59321b 100%)',
+    diameterKm: 139820,
+    massKg: 1.898e27,
+    massLabel: '1.898 × 10²⁷ kg',
+    earthMassRatio: 317.8,
+    distanceKm: 778570000,
+    distanceAU: 5.204,
+    orbitalPeriodDays: 4332.59,
+    orbitalPeriodLabel: '11.86 Earth years',
+    orbitalVelocityKms: 13.07,
+    dayLengthHours: 9.92,
+    dayLengthLabel: '9h 55m (fastest)',
+    rotationDirection: 'prograde',
+    axialTiltDeg: 3.13,
+    moonsCount: 95,
+    notableMoons: ['Io', 'Europa', 'Ganymede', 'Callisto'],
+    gravity: 24.79,
+    meanTempC: -110,
+    tempRangeLabel: '−110 °C cloud tops',
+    densityGcm3: 1.326,
+    escapeVelocityKms: 59.5,
+    discovery: 'Ancient (Prehistoric)',
+    visualSizePx: 44,
+    satellites: [
+      { id: 'io', name: 'Io', colour: '#facc15', radiusPx: 29, sizePx: 4, periodSec: 1.6 },
+      { id: 'europa', name: 'Europa', colour: '#e2e8f0', radiusPx: 34, sizePx: 4, periodSec: 2.8 },
+      { id: 'ganymede', name: 'Ganymede', colour: '#cbd5e1', radiusPx: 40, sizePx: 5, periodSec: 4.5 },
+      { id: 'callisto', name: 'Callisto', colour: '#94a3b8', radiusPx: 46, sizePx: 4, periodSec: 7.2 }
+    ],
+    atmosphere: [
+      { gas: 'Hydrogen (H₂)', pct: 89.8 },
+      { gas: 'Helium (He)', pct: 10.2 }
+    ],
+    overview:
+      'More than twice as massive as all other planets combined, Jupiter spins in under 10 hours—creating striped ammonia cloud bands and the centuries-old Great Red Spot storm.',
+    narration:
+      'Cross the Asteroid Belt and you meet Jupiter, king of the planets. Over 11 Earths could fit across its equator, and its four Galilean moons form a miniature solar system of their own.',
+    facts: [
+      'Jupiter has the shortest day of any planet at just 9 hours 55 minutes.',
+      'The Great Red Spot is a raging anticyclone wider than the entire Earth.',
+      'Its moon Ganymede is the largest moon in the Solar System—bigger than Mercury.',
+      'Europa hides a salty global liquid ocean beneath its icy crust.'
+    ],
+    missions: [
+      { name: 'Juno', agency: 'NASA', year: 2011, summary: 'Polar orbiter probing Jupiter’s deep atmosphere, gravity, and intense magnetosphere.' },
+      { name: 'JUICE', agency: 'ESA', year: 2023, summary: 'Voyaging to study Jupiter’s icy ocean moons Ganymede, Europa, and Callisto.' },
+      { name: 'Voyager 1', agency: 'NASA', year: 1977, summary: 'Discovered active volcanoes on Io and Jupiter’s faint dusty ring system.' }
+    ]
+  },
+  {
+    id: 'saturn',
+    order: 6,
+    isPlanet: true,
+    name: 'Saturn',
+    type: 'Gas Giant',
+    category: 'gas-giant',
+    tagline: 'The Ringed Jewel',
+    colour: '#e5c07b',
+    glowColour: 'rgba(229, 192, 123, 0.42)',
+    texture: './assets/textures/planets/saturn.jpg',
+    ringTexture: './assets/textures/planets/saturn-ring-disc.png',
+    fallbackGradient: 'radial-gradient(circle at 35% 32%, #f5e6c4 0%, #d4b072 55%, #5c4620 100%)',
+    diameterKm: 116460,
+    massKg: 5.683e26,
+    massLabel: '5.683 × 10²⁶ kg',
+    earthMassRatio: 95.16,
+    distanceKm: 1433530000,
+    distanceAU: 9.583,
+    orbitalPeriodDays: 10759.22,
+    orbitalPeriodLabel: '29.45 Earth years',
+    orbitalVelocityKms: 9.68,
+    dayLengthHours: 10.7,
+    dayLengthLabel: '10h 42m',
+    rotationDirection: 'prograde',
+    axialTiltDeg: 26.73,
+    moonsCount: 146,
+    notableMoons: ['Titan', 'Enceladus', 'Rhea', 'Iapetus'],
+    gravity: 10.44,
+    meanTempC: -140,
+    tempRangeLabel: '−140 °C cloud tops',
+    densityGcm3: 0.687,
+    escapeVelocityKms: 35.5,
+    discovery: 'Ancient (Prehistoric)',
+    visualSizePx: 37,
+    hasRings: true,
+    atmosphere: [
+      { gas: 'Hydrogen (H₂)', pct: 96.3 },
+      { gas: 'Helium (He)', pct: 3.3 },
+      { gas: 'Methane & Ammonia', pct: 0.4 }
+    ],
+    overview:
+      'Adorned with shimmering water-ice rings spanning 282,000 km yet only tens of meters thick, Saturn has the lowest density of any planet—lower than liquid water—and holds the most confirmed moons.',
+    narration:
+      'Here stands Saturn, the jewel of our Solar System. Its iconic rings are made of billions of ice and rock fragments, while its record 146 moons include haze-covered Titan and geyser-spouting Enceladus.',
+    facts: [
+      'Saturn has the MOST confirmed moons in the Solar System (146 recognized).',
+      'With a density of 0.687 g/cm³, it is less dense than liquid water.',
+      'Its main ring system spans 282,000 km wide but averages just 10–30 meters thick.',
+      'A mysterious hexagon-shaped jet stream swirls permanently at its north pole.'
+    ],
+    missions: [
+      { name: 'Cassini-Huygens', agency: 'NASA', year: 1997, summary: 'Orbited Saturn for 13 years and landed the ESA Huygens probe on Titan.' },
+      { name: 'Voyager 2', agency: 'NASA', year: 1977, summary: 'Revealed fine braided structure and shepherd moons inside Saturn’s rings.' }
+    ]
+  },
+  {
+    id: 'uranus',
+    order: 7,
+    isPlanet: true,
+    name: 'Uranus',
+    type: 'Ice Giant',
+    category: 'ice-giant',
+    tagline: 'The Sideways Ice Giant',
+    colour: '#67e8f9',
+    glowColour: 'rgba(103, 232, 249, 0.42)',
+    texture: './assets/textures/planets/uranus.jpg',
+    fallbackGradient: 'radial-gradient(circle at 35% 32%, #cffafe 0%, #22d3ee 50%, #155e75 100%)',
+    diameterKm: 50724,
+    massKg: 8.681e25,
+    massLabel: '8.681 × 10²⁵ kg',
+    earthMassRatio: 14.54,
+    distanceKm: 2872460000,
+    distanceAU: 19.201,
+    orbitalPeriodDays: 30688.5,
+    orbitalPeriodLabel: '84.0 Earth years',
+    orbitalVelocityKms: 6.8,
+    dayLengthHours: -17.24,
+    dayLengthLabel: '17h 14m (retrograde)',
+    rotationDirection: 'retrograde',
+    axialTiltDeg: 97.77,
+    moonsCount: 28,
+    notableMoons: ['Titania', 'Oberon', 'Miranda', 'Ariel'],
+    gravity: 8.69,
+    meanTempC: -195,
+    tempRangeLabel: '−224 °C coldest recorded',
+    densityGcm3: 1.27,
+    escapeVelocityKms: 21.3,
+    discovery: '1781 · William Herschel',
+    visualSizePx: 27,
+    hasRings: true,
+    faintRing: true,
+    atmosphere: [
+      { gas: 'Hydrogen (H₂)', pct: 82.5 },
+      { gas: 'Helium (He)', pct: 15.2 },
+      { gas: 'Methane (CH₄)', pct: 2.3 }
+    ],
+    overview:
+      'Tilted an astonishing 97.77°, Uranus effectively rolls around the Sun on its side. Methane gas absorbs red light, giving this frigid ice giant its calm pale-cyan glow and faint vertical rings.',
+    narration:
+      'Uranus was the first planet discovered with a telescope in 1781. Knocked almost completely onto its side, each pole experiences 42 straight years of sunlight followed by 42 years of darkness.',
+    facts: [
+      'Uranus holds the record for the coldest planetary atmospheric temperature: −224 °C.',
+      'Its extreme 97.77° axial tilt creates 42-year-long polar summers and winters.',
+      'Many of its 28 moons are named after characters by Shakespeare and Alexander Pope.',
+      'It was the first planet found by telescope rather than naked-eye observation.'
+    ],
+    missions: [
+      { name: 'Voyager 2', agency: 'NASA', year: 1977, summary: 'Only spacecraft ever to fly past Uranus (1986), discovering 11 new moons and faint rings.' }
+    ]
+  },
+  {
+    id: 'neptune',
+    order: 8,
+    isPlanet: true,
+    name: 'Neptune',
+    type: 'Ice Giant',
+    category: 'ice-giant',
+    tagline: 'The Supersonic Wind World',
+    colour: '#3b82f6',
+    glowColour: 'rgba(59, 130, 246, 0.48)',
+    texture: './assets/textures/planets/neptune.jpg',
+    fallbackGradient: 'radial-gradient(circle at 35% 32%, #93c5fd 0%, #2563eb 50%, #1e1b4b 100%)',
+    diameterKm: 49244,
+    massKg: 1.024e26,
+    massLabel: '1.024 × 10²⁶ kg',
+    earthMassRatio: 17.15,
+    distanceKm: 4495060000,
+    distanceAU: 30.047,
+    orbitalPeriodDays: 60182.0,
+    orbitalPeriodLabel: '164.8 Earth years',
+    orbitalVelocityKms: 5.43,
+    dayLengthHours: 16.11,
+    dayLengthLabel: '16h 07m',
+    rotationDirection: 'prograde',
+    axialTiltDeg: 28.32,
+    moonsCount: 16,
+    notableMoons: ['Triton', 'Proteus', 'Nereid'],
+    gravity: 11.15,
+    meanTempC: -200,
+    tempRangeLabel: '−200 °C mean cloud top',
+    densityGcm3: 1.638,
+    escapeVelocityKms: 23.5,
+    discovery: '1846 · Mathematical Prediction',
+    visualSizePx: 26,
+    atmosphere: [
+      { gas: 'Hydrogen (H₂)', pct: 80.0 },
+      { gas: 'Helium (He)', pct: 19.0 },
+      { gas: 'Methane (CH₄)', pct: 1.0 }
+    ],
+    overview:
+      'Found through pure mathematics in 1846 before being spotted by telescope, Neptune orbits 30 times farther from the Sun than Earth and whips supersonic winds exceeding 2,100 km/h across cobalt clouds.',
+    narration:
+      'Last stop on our planetary tour: Neptune, 4.5 billion kilometers from the Sun. One Neptune year lasts 164.8 Earth years—meaning Neptune completed its first full orbit since its 1846 discovery in 2011.',
+    facts: [
+      'Neptune has the fastest sustained winds in the Solar System: over 2,100 km/h.',
+      'It was the first planet located using mathematical predictions instead of direct sky search.',
+      'One Neptunian year takes 164.8 Earth years—over 684× longer than Mercury’s year.',
+      'Its largest moon Triton orbits backwards and erupts icy nitrogen geysers.'
+    ],
+    missions: [
+      { name: 'Voyager 2', agency: 'NASA', year: 1977, summary: 'Only spacecraft to visit Neptune (1989), photographing the Great Dark Spot and Triton.' }
+    ]
+  }
+];
 
-export function getPlanetFallbackDataUrl(body, size = 128) {
-  const key = `${body.id}-${size}`;
-  if (thumbDataUrlCache.has(key)) return thumbDataUrlCache.get(key);
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#030612';
-  ctx.fillRect(0, 0, size, size);
-  const r = body.hasRings ? size * 0.25 : size * 0.36;
-  drawShadedPlanet2D(ctx, size / 2, size / 2, r, body.id, {
-    rotationOffset: 0.24,
-    atmosphereColor: body.atmosphereColor
-  });
-  const url = canvas.toDataURL('image/png');
-  thumbDataUrlCache.set(key, url);
-  return url;
+export const EARTH = CELESTIAL_BODIES.find((b) => b.id === 'earth');
+
+export function getBodyById(id) {
+  return CELESTIAL_BODIES.find((b) => b.id === id) || null;
 }
 
-export function getCategoryBadgeClass(category) {
-  switch (category) {
-    case 'Star': return 'category-badge cat-star';
-    case 'Gas Giant': return 'category-badge cat-gas';
-    case 'Ice Giant': return 'category-badge cat-ice';
-    default: return 'category-badge';
-  }
+export function getOrderedPlanets() {
+  return CELESTIAL_BODIES.filter((b) => b.isPlanet).sort((a, b) => a.order - b.order);
 }
 
-export async function loadSolarData() {
-  const res = await fetch('./data/planets.json');
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} while fetching data/planets.json`);
-  }
-  return res.json();
+/**
+ * Compressed distance scaling (square-root mapping) keeps all 8 orbits
+ * readable on a single desktop viewport while preserving monotonic order.
+ */
+export function getCompressedOrbitPx(au, maxRadius = 350) {
+  if (au <= 0) return 0;
+  const maxAuSqrt = Math.sqrt(30.047);
+  const minPx = 62;
+  return minPx + (Math.sqrt(au) / maxAuSqrt) * (maxRadius - minPx);
 }
 
-/* ---------- Inline SVG Icon Helper for Key Stats ---------- */
-const STAT_ICONS = {
-  diameter: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M4 12h16"/></svg>',
-  mass: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8h14M6 8l-2 6h4l-2-6zM18 8l-2 6h4l-2-6z"/></svg>',
-  distance: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="12" r="2"/><path d="M9 12h7"/></svg>',
-  orbit: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="9" ry="5"/><circle cx="12" cy="12" r="2"/></svg>',
-  spin: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',
-  gravity: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v14m0 0-5-5m5 5 5-5M5 21h14"/></svg>',
-  temp: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>',
-  moons: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>'
-};
-
-/* ---------- Right-Hand Telemetry Drawer Renderer ---------- */
-export function populateTelemetryDrawer(body) {
-  const thumbEl = document.getElementById('drawer-planet-thumb');
-  if (thumbEl) {
-    thumbEl.alt = `${body.name} preview`;
-    thumbEl.onerror = () => {
-      thumbEl.onerror = null;
-      thumbEl.src = getPlanetFallbackDataUrl(body, 112);
-    };
-    thumbEl.src = body.image || getPlanetFallbackDataUrl(body, 112);
-    thumbEl.classList.remove('d-none');
-  }
-
-  const catBadge = document.getElementById('drawer-category-badge');
-  catBadge.className = getCategoryBadgeClass(body.category);
-  catBadge.textContent = body.category;
-
-  document.getElementById('drawer-order-badge').textContent =
-    body.orderFromSun === 0 ? 'System Star' : `Planet #${body.orderFromSun}`;
-  document.getElementById('drawer-planet-name').textContent = body.name;
-  document.getElementById('drawer-planet-subtitle').textContent =
-    `${body.category} · ${body.subtitle}`;
-
-  const compareBtn = document.getElementById('btn-drawer-compare');
-  if (compareBtn) compareBtn.textContent = `Compare ${body.name}`;
-
-  const physicalRows = [
-    ['Diameter', body.stats.diameterDisplay],
-    ['Mass', body.stats.massKg],
-    ['Surface Gravity', body.stats.gravityDisplay],
-    ['Average Temp', body.stats.tempDisplay],
-    ['Mean Density', body.stats.meanDensity],
-    ['Moons', body.orderFromSun === 0 ? '8 Planets' : String(body.moonsCount)]
-  ];
-
-  const orbitalRows = [
-    ['Distance from Sun', body.stats.distanceFromSunDisplay],
-    ['Orbital Period', body.stats.orbitalPeriodDisplay],
-    ['Rotation Period', body.stats.rotationPeriodDisplay],
-    ['Orbital Velocity', body.stats.orbitalVelocityDisplay],
-    ['Axial Tilt', `${body.axialTilt}°`]
-  ];
-
-  document.getElementById('drawer-physical-rows').innerHTML = physicalRows
-    .map(([k, v]) => `<div class="telemetry-row"><span>${k}</span><strong>${v}</strong></div>`)
-    .join('');
-
-  document.getElementById('drawer-orbital-rows').innerHTML = orbitalRows
-    .map(([k, v]) => `<div class="telemetry-row"><span>${k}</span><strong>${v}</strong></div>`)
-    .join('');
-
-  document.getElementById('drawer-quick-fact').textContent = body.highlights[0] || body.orbitFact;
+/**
+ * Realistic AU-proportional scaling (linear). Shows the true vastness between
+ * the cramped inner rocky worlds and the distant outer giants.
+ */
+export function getRealisticOrbitPx(au, maxRadius = 1180) {
+  if (au <= 0) return 0;
+  const minSunClearance = 52;
+  return minSunClearance + (au / 30.047) * (maxRadius - minSunClearance);
 }
 
-/* ---------- Details Dashboard Preview Thumbnails ---------- */
-function renderDetailThumbnails(body) {
-  const c1 = document.getElementById('thumb-surface');
-  if (c1) {
-    const ctx = c1.getContext('2d');
-    ctx.clearRect(0, 0, c1.width, c1.height);
-    ctx.fillStyle = '#030612';
-    ctx.fillRect(0, 0, c1.width, c1.height);
-    drawShadedPlanet2D(ctx, c1.width / 2, c1.height / 2 + 2, body.hasRings ? 18 : 26, body.id, {
-      rotationOffset: 0.25,
-      atmosphereColor: body.atmosphereColor
-    });
-  }
-
-  const c2 = document.getElementById('thumb-moon');
-  const moonLabel = document.getElementById('thumb-moon-label');
-  if (moonLabel) {
-    moonLabel.textContent = body.id === 'sun' ? 'Corona' : body.moonsCount > 0 ? `Moons (${body.moonsCount})` : 'No Moons';
-  }
-  if (c2) {
-    const ctx = c2.getContext('2d');
-    ctx.clearRect(0, 0, c2.width, c2.height);
-    ctx.fillStyle = '#030612';
-    ctx.fillRect(0, 0, c2.width, c2.height);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.ellipse(c2.width / 2, c2.height / 2, 46, 16, -0.15, 0, Math.PI * 2);
-    ctx.stroke();
-
-    drawShadedPlanet2D(ctx, c2.width / 2, c2.height / 2, body.hasRings ? 14 : 18, body.id, {
-      rotationOffset: 0.1,
-      atmosphereColor: body.atmosphereColor
-    });
-
-    if (body.moonsCount > 0) {
-      drawShadedPlanet2D(ctx, c2.width / 2 + 38, c2.height / 2 - 10, 7, 'moon', { rotationOffset: 0.3 });
-    }
-  }
-
-  const c3 = document.getElementById('thumb-scale');
-  if (c3) {
-    const ctx = c3.getContext('2d');
-    ctx.clearRect(0, 0, c3.width, c3.height);
-    ctx.fillStyle = '#030612';
-    ctx.fillRect(0, 0, c3.width, c3.height);
-    const isEarth = body.id === 'earth';
-    const earthR = body.scaleRelativeToEarth > 3 ? 7 : 15;
-    const otherR = isEarth
-      ? 15
-      : Math.max(6, Math.min(26, earthR * Math.pow(body.scaleRelativeToEarth, body.scaleRelativeToEarth > 2 ? 0.5 : 0.85)));
-
-    drawShadedPlanet2D(ctx, isEarth ? c3.width / 2 : 40, c3.height / 2, earthR, 'earth', { atmosphereColor: '#38BDF8' });
-    if (!isEarth) {
-      drawShadedPlanet2D(ctx, 94, c3.height / 2, otherR, body.id, { atmosphereColor: body.atmosphereColor });
-    }
-  }
+/**
+ * Returns orbital period in seconds at the requested simulation speed multiplier.
+ * Ratios strictly preserve NASA sidereal values (Neptune = 164.77x Earth = 684.1x Mercury).
+ */
+export function getOrbitDurationSeconds(body, speed = 1) {
+  if (!body.orbitalPeriodDays || speed <= 0) return 0;
+  return (body.orbitalPeriodDays / 365.25) * BASE_EARTH_ORBIT_SECONDS / speed;
 }
 
-/* ---------- Details Dashboard Full Renderer ---------- */
-export function renderPlanetDetails(body, bodies, detailViewport, mode = 'surface', onSelectPlanet) {
-  const strip = document.getElementById('details-planet-strip');
-  if (strip) {
-    strip.innerHTML = bodies
-      .map(
-        (b) => `
-        <button type="button" class="planet-sel-pill ${b.id === body.id ? 'active' : ''}" data-body-id="${b.id}">
-          <span class="mini-swatch" style="background:${b.accentColor}"></span>
-          <span>${b.name}</span>
-        </button>`
-      )
-      .join('');
-    strip.querySelectorAll('[data-body-id]').forEach((btn) => {
-      btn.addEventListener('click', () => onSelectPlanet(btn.dataset.bodyId));
-    });
-  }
-
-  const catBadge = document.getElementById('detail-category-badge');
-  catBadge.className = getCategoryBadgeClass(body.category);
-  catBadge.textContent = body.category;
-
-  document.getElementById('detail-order-badge').textContent =
-    body.orderFromSun === 0 ? 'Center of System' : `Orbit #${body.orderFromSun} from Sun`;
-  document.getElementById('detail-name').textContent = body.name;
-  document.getElementById('detail-subtitle').textContent = body.subtitle;
-
-  const keyStats = [
-    { icon: STAT_ICONS.diameter, label: 'Diameter', value: body.stats.diameterDisplay },
-    { icon: STAT_ICONS.mass, label: 'Mass', value: body.stats.massKg },
-    { icon: STAT_ICONS.distance, label: 'Distance', value: body.stats.distanceFromSunDisplay },
-    { icon: STAT_ICONS.orbit, label: 'Orbital Period', value: body.stats.orbitalPeriodDisplay },
-    { icon: STAT_ICONS.spin, label: 'Rotation Period', value: body.stats.rotationPeriodDisplay },
-    { icon: STAT_ICONS.gravity, label: 'Gravity', value: body.stats.gravityDisplay },
-    { icon: STAT_ICONS.temp, label: 'Temperature', value: body.stats.tempDisplay },
-    { icon: STAT_ICONS.moons, label: body.orderFromSun === 0 ? 'Satellites' : 'Moons', value: body.orderFromSun === 0 ? '8 Planets' : `${body.moonsCount} (${body.primaryMoons.slice(0, 2).join(', ')})` }
-  ];
-
-  document.getElementById('detail-key-stats').innerHTML = keyStats
-    .map(
-      (s) => `
-      <div class="key-stat-card">
-        <span class="key-stat-icon">${s.icon}</span>
-        <div>
-          <span class="key-stat-label">${s.label}</span>
-          <span class="key-stat-value">${s.value}</span>
-        </div>
-      </div>`
-    )
-    .join('');
-
-  document.getElementById('detail-description').textContent = body.description;
-
-  document.getElementById('detail-atmosphere-bars').innerHTML = body.atmosphere
-    .map(
-      (g) => `
-      <div class="atmo-row">
-        <div class="atmo-row-top">
-          <span class="text-light">${g.gas}</span>
-          <span class="text-cyan fw-semibold">${g.percent}%</span>
-        </div>
-        <div class="atmo-bar-track">
-          <div class="atmo-bar-fill" style="width:${Math.max(3, Math.min(100, g.percent))}%"></div>
-        </div>
-      </div>`
-    )
-    .join('');
-
-  document.getElementById('detail-highlights-list').innerHTML = body.highlights
-    .map((h) => `<li>${h}</li>`)
-    .join('');
-
-  const orbExpl = document.getElementById('detail-orbit-explanation');
-  if (orbExpl) orbExpl.textContent = body.orbitFact || body.surfaceNote;
-
-  // Bind stepped explanation switcher cleanly (Step 1: Stats, Step 2: Explanations)
-  const setDetailStep = (step) => {
-    const p1 = document.getElementById('detail-step-panel-1');
-    const p2 = document.getElementById('detail-step-panel-2');
-    p1?.classList.toggle('d-none', step !== '1');
-    p2?.classList.toggle('d-none', step !== '2');
-    document.querySelectorAll('.detail-step-btn').forEach((btn) => {
-      const active = btn.dataset.detailStep === step;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-selected', String(active));
-    });
+/**
+ * "What if you landed on..." calculator using surface gravity ratio vs Earth.
+ */
+export function calcLandingStats(earthWeightKg, earthJumpCm, body) {
+  const ratio = body.gravity / EARTH.gravity;
+  const weightKg = earthWeightKg * ratio;
+  const jumpCm = earthJumpCm / ratio;
+  return {
+    gravityRatio: ratio,
+    weightKg,
+    jumpCm,
+    jumpMeters: jumpCm / 100
   };
-  document.querySelectorAll('.detail-step-btn').forEach((btn) => {
-    btn.onclick = () => setDetailStep(btn.dataset.detailStep);
-  });
-  const go2 = document.getElementById('btn-go-step-2');
-  const go1 = document.getElementById('btn-go-step-1');
-  if (go2) go2.onclick = () => setDetailStep('2');
-  if (go1) go1.onclick = () => setDetailStep('1');
-  setDetailStep('1');
-
-  const cmpBtn = document.getElementById('btn-detail-compare');
-  if (cmpBtn) cmpBtn.textContent = `Compare ${body.name}`;
-
-  updateDetailModeUI(body, mode);
-  renderDetailThumbnails(body);
-
-  if (detailViewport) {
-    detailViewport.setBody(body, mode);
-  }
-}
-
-export function updateDetailModeUI(body, mode) {
-  const modeBadge = document.getElementById('detail-viewport-mode-badge');
-  const caption = document.getElementById('detail-viewport-caption');
-  document.querySelectorAll('.detail-thumb-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.detailMode === mode);
-  });
-
-  if (mode === 'surface') {
-    modeBadge.textContent = 'Surface View';
-    caption.textContent = body.surfaceNote;
-  } else if (mode === 'moon') {
-    modeBadge.textContent = body.id === 'sun' ? 'Solar Corona' : 'Moon System';
-    caption.textContent = body.moonNote;
-  } else {
-    modeBadge.textContent = 'Scale vs Earth';
-    caption.textContent = body.id === 'earth'
-      ? 'Earth serves as our 1.0× reference diameter (12,742 km).'
-      : `${body.name} is ${body.scaleRelativeToEarth}× Earth's diameter (relative visual preview).`;
-  }
-}
-
-/* ---------- Space Facts, Record Breakers & Random Fact Spotlight ---------- */
-export function initSpaceFactsView(solarData, onOpenPlanet, showToast) {
-  const bodies = solarData.bodies;
-  const extraFacts = solarData.extraFacts || [];
-
-  const records = [
-    { label: 'Largest World', id: 'jupiter', val: '139,820 km wide' },
-    { label: 'Hottest Surface', id: 'venus', val: '464 °C avg' },
-    { label: 'Coldest Atmosphere', id: 'uranus', val: '-224 °C recorded' },
-    { label: 'Fastest Orbit', id: 'mercury', val: '47.36 km/s' },
-    { label: 'Shortest Day', id: 'jupiter', val: '9h 55m spin' },
-    { label: 'Most Moons', id: 'saturn', val: '146 confirmed' }
-  ];
-
-  const rbGrid = document.getElementById('record-breakers-grid');
-  if (rbGrid) {
-    rbGrid.innerHTML = records
-      .map((rec) => {
-        const b = bodies.find((x) => x.id === rec.id);
-        return `
-          <div class="record-card" data-rb-id="${rec.id}" role="button" tabindex="0">
-            <div class="record-label">${rec.label}</div>
-            <div class="record-planet" style="color:${b?.accentColor || '#fff'}">${b?.name || rec.id}</div>
-            <div class="record-val">${rec.val}</div>
-          </div>`;
-      })
-      .join('');
-    rbGrid.querySelectorAll('[data-rb-id]').forEach((card) => {
-      card.addEventListener('click', () => onOpenPlanet(card.dataset.rbId));
-    });
-  }
-
-  const allFacts = [
-    ...extraFacts,
-    ...bodies.map((b) => ({
-      id: `orbit-${b.id}`,
-      title: `${b.name}: ${b.subtitle}`,
-      category: b.factCategory || 'Orbits & Physics',
-      planet: b.name,
-      detail: b.orbitFact
-    }))
-  ];
-
-  // Random Space Fact Spotlight
-  let lastRandomId = null;
-  document.getElementById('btn-random-fact')?.addEventListener('click', () => {
-    const pool = allFacts.filter((f) => f.id !== lastRandomId);
-    const chosen = pool[Math.floor(Math.random() * pool.length)] || allFacts[0];
-    lastRandomId = chosen.id;
-
-    const spot = document.getElementById('random-fact-spotlight');
-    document.getElementById('rf-title').textContent = `${chosen.title} (${chosen.planet})`;
-    document.getElementById('rf-detail').textContent = chosen.detail;
-    document.getElementById('rf-category').textContent = chosen.category;
-    spot?.classList.remove('d-none');
-    spot?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    showToast?.('Random space fact loaded!');
-  });
-
-  const categories = ['All', 'Bookmarked', 'Sun & Energy', 'Rocky Worlds', 'Gas & Ice Giants', 'Orbits & Physics', 'Moons & Rings'];
-  let activeCategory = 'All';
-  let searchQuery = '';
-
-  const pillsEl = document.getElementById('facts-filter-pills');
-  const gridEl = document.getElementById('facts-cards-grid');
-  const searchEl = document.getElementById('facts-search-input');
-
-  function renderPills() {
-    if (!pillsEl) return;
-    pillsEl.innerHTML = categories
-      .map((cat) => `<button type="button" class="preset-chip ${cat === activeCategory ? 'active' : ''}" data-fact-cat="${cat}">${cat}</button>`)
-      .join('');
-    pillsEl.querySelectorAll('[data-fact-cat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeCategory = btn.dataset.factCat;
-        renderPills();
-        renderFacts();
-      });
-    });
-  }
-
-  function renderFacts() {
-    if (!gridEl) return;
-    const bookmarks = Storage.getBookmarks();
-    const q = searchQuery.trim().toLowerCase();
-
-    const filtered = allFacts.filter((f) => {
-      if (activeCategory === 'Bookmarked' && !bookmarks.includes(f.id)) return false;
-      if (activeCategory !== 'All' && activeCategory !== 'Bookmarked' && f.category !== activeCategory) return false;
-      if (q && !(`${f.title} ${f.detail} ${f.planet} ${f.category}`.toLowerCase().includes(q))) return false;
-      return true;
-    });
-
-    if (!filtered.length) {
-      gridEl.innerHTML = `
-        <div class="col-12">
-          <div class="glass-panel p-4 text-center text-slate">
-            ${activeCategory === 'Bookmarked'
-              ? 'No bookmarked facts yet. Click the star icon on any card to save it locally.'
-              : 'No matching space facts found. Try another search keyword.'}
-          </div>
-        </div>`;
-      return;
-    }
-
-    gridEl.innerHTML = filtered
-      .map((f) => {
-        const isSaved = bookmarks.includes(f.id);
-        return `
-          <div class="col-md-6 col-lg-4">
-            <article class="glass-panel fact-card">
-              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                <div class="d-flex flex-wrap gap-1">
-                  <span class="category-badge">${f.category}</span>
-                  <span class="order-badge">${f.planet}</span>
-                </div>
-                <button type="button" class="fact-bookmark-btn ${isSaved ? 'saved' : ''}" data-bm-id="${f.id}" title="${isSaved ? 'Remove bookmark' : 'Save fact'}" aria-label="Bookmark fact">
-                  <svg viewBox="0 0 24 24" width="14" height="14" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                </button>
-              </div>
-              <h4 class="h6 display-font text-light mb-2">${f.title}</h4>
-              <p class="small text-slate mb-0 flex-grow-1">${f.detail}</p>
-            </article>
-          </div>`;
-      })
-      .join('');
-
-    gridEl.querySelectorAll('[data-bm-id]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const { saved } = Storage.toggleBookmark(btn.dataset.bmId);
-        renderFacts();
-        showToast?.(saved ? 'Fact bookmarked to LocalStorage' : 'Bookmark removed');
-      });
-    });
-  }
-
-  searchEl?.addEventListener('input', (e) => {
-    searchQuery = e.target.value;
-    renderFacts();
-  });
-
-  renderPills();
-  renderFacts();
 }

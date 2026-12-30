@@ -1,133 +1,148 @@
-/* ==========================================================================
-   SOLAR SYSTEM EXPLORER — LocalStorage Persistence Wrapper
-   Safely persists quiz scores, bookmarks, last visited planet, scale mode,
-   and 3D UI preferences across browser reloads.
-   ========================================================================== */
+/**
+ * Safe LocalStorage wrapper for Solar System Explorer.
+ * Handles private browsing, storage quota errors, and corrupted JSON cleanly.
+ */
 
-const STORAGE_KEY = 'solar_system_explorer_v1';
+const STORAGE_KEY = 'solar-system-explorer-v2';
 
 const DEFAULT_STATE = {
-  bestQuizScore: null, // { percent, correct, total, date }
-  quizAttempts: 0,
-  lastVisitedPlanet: 'saturn',
-  bookmarkedFacts: [],
-  uiPrefs: {
+  prefs: {
+    speed: 1,
+    paused: false,
+    scaleMode: 'compressed', // 'compressed' | 'realistic'
+    tiltMode: 'tilted',      // 'tilted' | 'topdown'
     showOrbits: true,
     showLabels: true,
-    showBelt: true,
-    showAtmosphere: true,
-    simSpeed: 1,
-    scaleMode: 'illustrative' // 'illustrative' | 'scientific'
+    showMoons: true,
+    theme: 'dark',           // 'dark' | 'day-sky'
+    viewMode: 'system',      // 'system' | 'journey'
+    lastVisitedId: null
+  },
+  visitedIds: [],
+  bookmarks: [],
+  compareIds: ['earth', 'mars', 'jupiter', 'saturn'],
+  quizStats: {
+    bestScore: 0,
+    bestPct: 0,
+    bestStreak: 0,
+    attempts: 0,
+    totalCorrect: 0,
+    totalAnswered: 0,
+    lastResult: null
   }
 };
 
-function readRaw() {
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function loadState() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(DEFAULT_STATE);
+    if (!raw) return deepClone(DEFAULT_STATE);
     const parsed = JSON.parse(raw);
     return {
-      ...DEFAULT_STATE,
-      ...parsed,
-      uiPrefs: {
-        ...DEFAULT_STATE.uiPrefs,
-        ...(parsed.uiPrefs || {})
-      },
-      bookmarkedFacts: Array.isArray(parsed.bookmarkedFacts) ? parsed.bookmarkedFacts : []
+      prefs: { ...DEFAULT_STATE.prefs, ...(parsed.prefs || {}) },
+      visitedIds: Array.isArray(parsed.visitedIds) ? parsed.visitedIds : [],
+      bookmarks: Array.isArray(parsed.bookmarks) ? parsed.bookmarks : [],
+      compareIds: Array.isArray(parsed.compareIds) && parsed.compareIds.length
+        ? parsed.compareIds.slice(0, 4)
+        : [...DEFAULT_STATE.compareIds],
+      quizStats: { ...DEFAULT_STATE.quizStats, ...(parsed.quizStats || {}) }
     };
   } catch {
-    return structuredClone(DEFAULT_STATE);
+    return deepClone(DEFAULT_STATE);
   }
 }
 
-function writeRaw(state) {
+function saveState(state) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // Gracefully ignore quota / private mode failures
+    // Ignore storage quota or private-mode restrictions safely.
   }
 }
 
-export const Storage = {
-  getState() {
-    return readRaw();
-  },
+export function getPrefs() {
+  return loadState().prefs;
+}
 
-  getPrefs() {
-    return readRaw().uiPrefs;
-  },
+export function updatePrefs(patch) {
+  const state = loadState();
+  state.prefs = { ...state.prefs, ...patch };
+  saveState(state);
+  return state.prefs;
+}
 
-  updatePrefs(partial) {
-    const state = readRaw();
-    state.uiPrefs = { ...state.uiPrefs, ...partial };
-    writeRaw(state);
-    return state.uiPrefs;
-  },
+export function getVisitedIds() {
+  return loadState().visitedIds;
+}
 
-  getScaleMode() {
-    return readRaw().uiPrefs.scaleMode || 'illustrative';
-  },
-
-  setScaleMode(mode) {
-    const clean = mode === 'scientific' ? 'scientific' : 'illustrative';
-    return this.updatePrefs({ scaleMode: clean }).scaleMode;
-  },
-
-  getLastPlanet() {
-    return readRaw().lastVisitedPlanet || 'saturn';
-  },
-
-  setLastPlanet(planetId) {
-    const state = readRaw();
-    state.lastVisitedPlanet = planetId;
-    writeRaw(state);
-  },
-
-  getQuizStats() {
-    const state = readRaw();
-    return {
-      bestScore: state.bestQuizScore,
-      attempts: state.quizAttempts || 0
-    };
-  },
-
-  recordQuizResult(correct, total) {
-    const state = readRaw();
-    const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
-    state.quizAttempts = (state.quizAttempts || 0) + 1;
-
-    const prevBest = state.bestQuizScore ? state.bestQuizScore.percent : -1;
-    let isNewRecord = false;
-    if (percent > prevBest || (percent === prevBest && total > (state.bestQuizScore?.total || 0))) {
-      state.bestQuizScore = {
-        percent,
-        correct,
-        total,
-        date: new Date().toISOString()
-      };
-      isNewRecord = true;
-    }
-
-    writeRaw(state);
-    return { ...state.bestQuizScore, attempts: state.quizAttempts, isNewRecord, currentPercent: percent };
-  },
-
-  getBookmarks() {
-    return readRaw().bookmarkedFacts;
-  },
-
-  toggleBookmark(factId) {
-    const state = readRaw();
-    const idx = state.bookmarkedFacts.indexOf(factId);
-    let saved = false;
-    if (idx === -1) {
-      state.bookmarkedFacts.push(factId);
-      saved = true;
-    } else {
-      state.bookmarkedFacts.splice(idx, 1);
-      saved = false;
-    }
-    writeRaw(state);
-    return { saved, bookmarks: state.bookmarkedFacts };
+export function markVisited(id) {
+  const state = loadState();
+  if (!state.visitedIds.includes(id)) {
+    state.visitedIds.push(id);
   }
-};
+  state.prefs.lastVisitedId = id;
+  saveState(state);
+  return state.visitedIds;
+}
+
+export function getBookmarks() {
+  return loadState().bookmarks;
+}
+
+export function toggleBookmark(factKey) {
+  const state = loadState();
+  const idx = state.bookmarks.indexOf(factKey);
+  if (idx >= 0) {
+    state.bookmarks.splice(idx, 1);
+  } else {
+    state.bookmarks.push(factKey);
+  }
+  saveState(state);
+  return state.bookmarks;
+}
+
+export function getCompareIds() {
+  return loadState().compareIds;
+}
+
+export function saveCompareIds(ids) {
+  const state = loadState();
+  state.compareIds = Array.from(new Set(ids)).slice(0, 4);
+  saveState(state);
+  return state.compareIds;
+}
+
+export function getQuizStats() {
+  return loadState().quizStats;
+}
+
+export function recordQuizResult(score, total, bestStreakInRun) {
+  const state = loadState();
+  const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+  const s = state.quizStats;
+  s.attempts += 1;
+  s.totalCorrect += score;
+  s.totalAnswered += total;
+  if (pct > s.bestPct || (pct === s.bestPct && score > s.bestScore)) {
+    s.bestPct = pct;
+    s.bestScore = score;
+  }
+  if (bestStreakInRun > s.bestStreak) {
+    s.bestStreak = bestStreakInRun;
+  }
+  s.lastResult = { score, total, pct, date: new Date().toISOString() };
+  saveState(state);
+  return s;
+}
+
+export function resetAllStorage() {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore errors.
+  }
+  return deepClone(DEFAULT_STATE);
+}
