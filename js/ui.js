@@ -117,18 +117,23 @@ export function renderSystemOrrery(stageEl, state, handlers) {
     })
     .join('');
 
+  const sunRingHtml = state.selectedId === 'sun' ? '<span class="sun-focus-ring" aria-hidden="true"></span>' : '';
+
   stageEl.innerHTML = `
-    <div class="orrery-plane ${state.tiltMode === 'tilted' ? 'is-tilted' : 'is-topdown'}" style="--zoom:${state.zoom}">
-      <div class="sun-anchor">
-        <button type="button"
-                class="planet-hit sun-hit ${state.selectedId === 'sun' ? 'is-selected' : ''}"
-                data-select-body="sun"
-                aria-label="Sun — G-Type Main-Sequence Star. Press Enter for details.">
-          ${renderGlobeHtml(sun, sunSize, { spin: !state.paused, showRings: false })}
-        </button>
-        <span class="orbit-label sun-label ${state.showLabels ? '' : 'is-hidden'} ${state.selectedId && state.selectedId !== 'sun' ? 'is-dimmed' : ''}" aria-hidden="true">Sun</span>
+    <div class="orrery-pan" style="--pan-x:${(state.panX || 0).toFixed(1)}px;--pan-y:${(state.panY || 0).toFixed(1)}px">
+      <div class="orrery-plane ${state.tiltMode === 'tilted' ? 'is-tilted' : 'is-topdown'}" style="--zoom:${state.zoom}">
+        <div class="sun-anchor">
+          ${sunRingHtml}
+          <button type="button"
+                  class="planet-hit sun-hit ${state.selectedId === 'sun' ? 'is-selected' : ''}"
+                  data-select-body="sun"
+                  aria-label="Sun — G-Type Main-Sequence Star. Press Enter for details.">
+            ${renderGlobeHtml(sun, sunSize, { spin: !state.paused, showRings: false })}
+          </button>
+          <span class="orbit-label sun-label ${state.showLabels ? '' : 'is-hidden'} ${state.selectedId && state.selectedId !== 'sun' ? 'is-dimmed' : ''}" aria-hidden="true">Sun</span>
+        </div>
+        ${orbitsHtml}
       </div>
-      ${orbitsHtml}
     </div>
   `;
 
@@ -145,8 +150,11 @@ export function renderSystemOrrery(stageEl, state, handlers) {
 /**
  * Renders the responsive vertical scrollable "Space Journey" (default on ≤768px phones).
  */
-export function renderJourneyView(rootEl, { onSelect, visitedIds }) {
+export function renderJourneyView(rootEl, { onSelect, onBackToSystem, visitedIds }) {
   rootEl.innerHTML = `
+    <div class="subpage-back-row">
+      <button type="button" class="btn-back-overview" id="btn-journey-back">← Back to Solar System Orbits</button>
+    </div>
     <div class="section-head">
       <div>
         <p class="eyebrow">Mobile-Friendly Exploration</p>
@@ -193,6 +201,7 @@ export function renderJourneyView(rootEl, { onSelect, visitedIds }) {
     </div>
   `;
 
+  rootEl.querySelector('#btn-journey-back')?.addEventListener('click', () => onBackToSystem?.());
   rootEl.querySelectorAll('[data-journey-open]').forEach((btn) => {
     btn.addEventListener('click', () => onSelect(btn.dataset.journeyOpen));
   });
@@ -240,7 +249,7 @@ export function renderDetailPanel(panelEl, body, { onClose, onSelect, onCompareA
     </div>
 
     <div class="panel-action-row">
-      <button type="button" class="btn-primary btn-sm" id="btn-back-orrery">← Back to System</button>
+      <button type="button" class="btn-primary btn-sm" id="btn-back-orrery">← Back to Solar System</button>
       <button type="button" class="btn-secondary btn-sm" id="btn-add-compare">+ Compare</button>
       <button type="button" class="btn-secondary btn-sm" id="btn-print-card" title="Print Fact Card">Print</button>
     </div>

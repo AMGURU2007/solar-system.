@@ -19,6 +19,21 @@ import {
 
 const SPEED_STEPS = [0.5, 1, 10, 100, 500];
 const TOUR_INTERVAL_MS = 6500;
+const ZOOM_MIN = 0.25;
+const ZOOM_MAX = 4.5;
+
+const FOCUS_ZOOM_MAP = {
+  sun: 2.5,
+  mercury: 3.6,
+  venus: 3.1,
+  earth: 3.0,
+  moon: 3.8,
+  mars: 3.3,
+  jupiter: 2.35,
+  saturn: 2.1,
+  uranus: 2.65,
+  neptune: 2.65
+};
 
 const savedPrefs = getPrefs();
 const isSmallScreen = window.innerWidth <= 768;
@@ -27,6 +42,7 @@ const state = {
   route: 'system', // 'system' | 'compare' | 'quiz' | 'lab' | 'about'
   speed: SPEED_STEPS.includes(savedPrefs.speed) ? savedPrefs.speed : 1,
   paused: Boolean(savedPrefs.paused),
+  pausedBeforeFocus: null,
   scaleMode: savedPrefs.scaleMode === 'realistic' ? 'realistic' : 'compressed',
   tiltMode: savedPrefs.tiltMode === 'topdown' ? 'topdown' : 'tilted',
   showOrbits: savedPrefs.showOrbits !== false,
@@ -35,6 +51,8 @@ const state = {
   theme: savedPrefs.theme === 'day-sky' ? 'day-sky' : 'dark',
   journeyMode: isSmallScreen ? true : savedPrefs.viewMode === 'journey',
   zoom: 1,
+  panX: 0,
+  panY: 0,
   selectedId: null,
   tourActive: false,
   tourIndex: 0
@@ -51,6 +69,44 @@ const detailPanel = document.getElementById('detail-panel');
 const tourBanner = document.getElementById('tour-banner');
 const scaleReadout = document.getElementById('scale-readout');
 const fpsBadge = document.getElementById('fps-badge');
+const backOverviewBtn = document.getElementById('btn-back-overview');
+const zoomSlider = document.getElementById('zoom-slider');
+const zoomReadout = document.getElementById('zoom-readout');
+
+function getDefaultZoom() {
+  return state.scaleMode === 'realistic' ? 0.55 : 1;
+}
+
+function clampZoom(z) {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Number(z.toFixed(2))));
+}
+
+function syncZoomAndBackUI() {
+  const pct = Math.round(state.zoom * 100);
+  if (zoomReadout) zoomReadout.textContent = `${pct}%`;
+  if (zoomSlider) zoomSlider.value = String(pct);
+
+  const isMoved =
+    state.selectedId !== null ||
+    Math.abs(state.zoom - getDefaultZoom()) > 0.04 ||
+    Math.abs(state.panX) > 6 ||
+    Math.abs(state.panY) > 6;
+  backOverviewBtn?.classList.toggle('hidden', !isMoved);
+}
+
+function applyTransformVars() {
+  const panEl = orreryStage?.querySelector('.orrery-pan');
+  const planeEl = orreryStage?.querySelector('.orrery-plane');
+  if (panEl) {
+    panEl.style.setProperty('--pan-x', `${state.panX.toFixed(1)}px`);
+    panEl.style.setProperty('--pan-y', `${state.panY.toFixed(1)}px`);
+  }
+  if (planeEl) {
+    planeEl.style.setProperty('--zoom', String(state.zoom));
+  }
+  starfield.setConfig({ zoom: state.zoom });
+  syncZoomAndBackUI();
+}
 
 // Starfield + Asteroid Belt 2D Canvas
 const starfield = new StarfieldCanvas(starCanvas, (fps) => {
@@ -154,11 +210,13 @@ function renderOrrery() {
   document.querySelectorAll('#quick-jump-bar [data-jump]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.jump === state.selectedId);
   });
+  syncZoomAndBackUI();
 }
 
 function renderJourney() {
   renderJourneyView(journeyContainer, {
     visitedIds: getVisitedIds(),
+    onBackToSystem: () => returnToOrbitOverview(),
     onSelect: (id) => {
       stopTour();
       selectBody(id);
@@ -166,34 +224,154 @@ function renderJourney() {
   });
 }
 
-function buildQuickJumpBar() {
-  const bar = document.getElementById('quick-jump-bar');
-  if (!bar) return;
-  bar.innerHTML = CELESTIAL_BODIES.map(
-    (b) => `
-    <button type="button" class="jump-pill" data-jump="${b.id}">
-      <span class="swatch" style="background:${b.colour}"></span>
-      <span>${b.name}</span>
-    </button>`
-  ).join('');
-  bar.querySelectorAll('[data-jump]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      stopTour();
-      if (state.route !== 'system') switchRoute('system');
-      selectBody(btn.dataset.jump);
-    });
+function focusBodyCamera(id) {
+  const stageRect = orreryStage?.getBoundingClientRect();
+  if (!stageRect || state.journeyMode || state.route !== 'system') return;
+
+  const targetZoom = FOCUS_ZOOM_MAP[id] || 2.8;
+  const stageCenterX = stageRect.left + stageRect.width / 2;
+  const stageCenterY = stageRect.top + stageRect.height / 2;
+  const isDesktop = window.innerWidth >= 960;
+  const unobstructedCenterX = isDesktop
+    ? stageRect.left + (stageRect.width - 440) / 2
+    : stageCenterX;
+  const unobstructedCenterY = isDesktop ? stageCenterY - 16 : stageRect.top + stageRect.height * 0.44;
+
+  if (id === 'sun') {
+    state.zoom = clampZoom(targetZoom);
+    state.panX = unobstructedCenterX - stageCenterX;
+    state.panY = unobstructedCenterY - stageCenterY;
+    applyTransformVars();
+    return;
+  }
+
+  const btn = orreryStage.querySelector(`[data-select-body="${id}"]`);
+  if (!btn) {
+    state.zoom = clampZoom(targetZoom);
+    state.panX = unobstructedCenterX - stageCenterX;
+    state.panY = unobstructedCenterY - stageCenterY;
+    applyTransformVars();
+    return;
+  }
+
+  const btnRect = btn.getBoundingClientRect();
+  const btnX = btnRect.left + btnRect.width / 2;
+  const btnY = btnRect.top + btnRect.height / 2;
+
+  const dx = (btnX - (stageCenterX + state.panX)) / state.zoom;
+  const dy = (btnY - (stageCenterY + state.panY)) / state.zoom;
+
+  state.zoom = clampZoom(targetZoom);
+  state.panX = (unobstructedCenterX - stageCenterX) - dx * state.zoom;
+  state.panY = (unobstructedCenterY - stageCenterY) - dy * state.zoom;
+  applyTransformVars();
+}
+
+function returnToOrbitOverview() {
+  stopTour();
+  state.journeyMode = false;
+  updatePrefs({ viewMode: 'system' });
+  state.selectedId = null;
+  if (state.pausedBeforeFocus !== null) {
+    state.paused = state.pausedBeforeFocus;
+    state.pausedBeforeFocus = null;
+  }
+  state.zoom = getDefaultZoom();
+  state.panX = 0;
+  state.panY = 0;
+  document.body.classList.remove('panel-open');
+  detailPanel.classList.remove('open');
+  detailPanel.setAttribute('aria-hidden', 'true');
+  if (state.route !== 'system') {
+    switchRoute('system', { resetView: false });
+  } else {
+    systemViewport.classList.remove('hidden');
+    journeyContainer.classList.add('hidden');
+    syncToolbarLabels();
+    if (orreryStage?.querySelector('.orrery-plane')) {
+      syncOrrerySelectionInPlace();
+      applyTransformVars();
+    } else {
+      renderOrrery();
+    }
+  }
+}
+
+function syncOrrerySelectionInPlace() {
+  if (!orreryStage) return;
+  const playVal = state.paused ? 'paused' : 'running';
+
+  // Update play state & focus highlight on every orbit ring WITHOUT wiping innerHTML
+  orreryStage.querySelectorAll('.orbit-ring').forEach((ring) => {
+    ring.style.setProperty('--play-state', playVal);
+    const bodyId = ring.querySelector('[data-select-body]')?.dataset.selectBody;
+    ring.classList.toggle('is-focused', Boolean(state.selectedId && bodyId === state.selectedId));
   });
+
+  // Update moon orbits play state
+  orreryStage.querySelectorAll('.moon-orbit').forEach((m) => {
+    m.style.animationPlayState = playVal;
+  });
+
+  // Update spinning planet spheres & clouds
+  orreryStage.querySelectorAll('.planet-sphere, .planet-clouds').forEach((el) => {
+    el.classList.toggle('is-spinning', !state.paused);
+  });
+
+  // Update selected & label dimmed states
+  orreryStage.querySelectorAll('.planet-node').forEach((node) => {
+    node.classList.toggle('is-selected', node.dataset.body === state.selectedId);
+  });
+  const sunHit = orreryStage.querySelector('.sun-hit');
+  if (sunHit) sunHit.classList.toggle('is-selected', state.selectedId === 'sun');
+
+  // Toggle Sun focus ring dynamically so its draw animation plays freshly
+  const sunAnchor = orreryStage.querySelector('.sun-anchor');
+  if (sunAnchor) {
+    const existing = sunAnchor.querySelector('.sun-focus-ring');
+    if (state.selectedId === 'sun' && !existing) {
+      const ring = document.createElement('span');
+      ring.className = 'sun-focus-ring';
+      ring.setAttribute('aria-hidden', 'true');
+      sunAnchor.prepend(ring);
+    } else if (state.selectedId !== 'sun' && existing) {
+      existing.remove();
+    }
+  }
+
+  // Dim non-selected labels
+  orreryStage.querySelectorAll('.orbit-label').forEach((lbl) => {
+    const owner = lbl.classList.contains('sun-label')
+      ? 'sun'
+      : lbl.closest('.planet-node')?.dataset.body;
+    lbl.classList.toggle('is-dimmed', Boolean(state.selectedId && owner !== state.selectedId));
+  });
+
+  // Sync bottom quick-jump pills
+  document.querySelectorAll('#quick-jump-bar [data-jump]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.jump === state.selectedId);
+  });
+  starfield.setConfig({ paused: state.paused || state.route !== 'system' || state.journeyMode });
 }
 
 function selectBody(id) {
   const body = getBodyById(id);
   if (!body) return;
+
+  // Pause orbital motion cleanly on focus so the zoomed planet stays rock-steady
+  if (state.selectedId === null && state.pausedBeforeFocus === null) {
+    state.pausedBeforeFocus = state.paused;
+  }
+  if (state.route === 'system' && !state.journeyMode) {
+    state.paused = true;
+  }
+
   state.selectedId = id;
   markVisited(id);
   document.body.classList.add('panel-open');
 
   renderDetailPanel(detailPanel, body, {
-    onClose: closeDetail,
+    onClose: () => returnToOrbitOverview(),
     onSelect: (nextId) => {
       stopTour();
       selectBody(nextId);
@@ -211,15 +389,30 @@ function selectBody(id) {
 
   detailPanel.classList.add('open');
   detailPanel.setAttribute('aria-hidden', 'false');
-  renderOrrery();
-  if (state.journeyMode) renderJourney();
+  syncToolbarLabels();
+
+  // In-place highlight + orbit-draw animation + smooth GPU camera zoom!
+  if (state.route === 'system' && !state.journeyMode) {
+    if (!orreryStage?.querySelector('.orrery-plane')) {
+      renderOrrery();
+    }
+    syncOrrerySelectionInPlace();
+    requestAnimationFrame(() => focusBodyCamera(id));
+  } else if (state.journeyMode) {
+    renderJourney();
+  }
 }
 
 function closeDetail() {
   state.selectedId = null;
+  if (state.pausedBeforeFocus !== null) {
+    state.paused = state.pausedBeforeFocus;
+    state.pausedBeforeFocus = null;
+  }
   document.body.classList.remove('panel-open');
   detailPanel.classList.remove('open');
   detailPanel.setAttribute('aria-hidden', 'true');
+  syncToolbarLabels();
   renderOrrery();
 }
 
@@ -229,7 +422,7 @@ function cycleBody(dir) {
   selectBody(CELESTIAL_BODIES[next].id);
 }
 
-function switchRoute(route) {
+function switchRoute(route, { resetView = true } = {}) {
   state.route = route;
   document.querySelectorAll('[data-view]').forEach((sec) => {
     sec.classList.toggle('is-active', sec.dataset.view === route);
@@ -241,9 +434,24 @@ function switchRoute(route) {
   });
 
   if (route === 'system') {
+    if (resetView) {
+      state.journeyMode = false;
+      state.selectedId = null;
+      if (state.pausedBeforeFocus !== null) {
+        state.paused = state.pausedBeforeFocus;
+        state.pausedBeforeFocus = null;
+      }
+      state.zoom = getDefaultZoom();
+      state.panX = 0;
+      state.panY = 0;
+      document.body.classList.remove('panel-open');
+      detailPanel.classList.remove('open');
+      detailPanel.setAttribute('aria-hidden', 'true');
+    }
     systemViewport.classList.toggle('hidden', state.journeyMode);
     journeyContainer.classList.toggle('hidden', !state.journeyMode);
     if (state.journeyMode) renderJourney();
+    syncToolbarLabels();
     renderOrrery();
   } else {
     starfield.setConfig({ showBelt: false });
@@ -304,15 +512,80 @@ function stopTour() {
   syncToolbarLabels();
 }
 
+function buildQuickJumpBar() {
+  const bar = document.getElementById('quick-jump-bar');
+  if (!bar) return;
+  bar.innerHTML = CELESTIAL_BODIES.map(
+    (b) => `
+    <button type="button" class="jump-pill" data-jump="${b.id}">
+      <span class="swatch" style="background:${b.colour}"></span>
+      <span>${b.name}</span>
+    </button>`
+  ).join('');
+  bar.querySelectorAll('[data-jump]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      stopTour();
+      if (state.route !== 'system' || state.journeyMode) {
+        state.journeyMode = false;
+        switchRoute('system', { resetView: false });
+      }
+      selectBody(btn.dataset.jump);
+    });
+  });
+}
+
+function bindDragToPan() {
+  if (!orreryStage) return;
+  let dragging = false;
+  let startX = 0;
+  let startY = 0;
+  let startPanX = 0;
+  let startPanY = 0;
+
+  orreryStage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button') || e.target.closest('input')) return;
+    dragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    startPanX = state.panX;
+    startPanY = state.panY;
+    orreryStage.classList.add('is-dragging');
+    orreryStage.setPointerCapture?.(e.pointerId);
+  });
+
+  orreryStage.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    state.panX = startPanX + (e.clientX - startX);
+    state.panY = startPanY + (e.clientY - startY);
+    applyTransformVars();
+  });
+
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    orreryStage.classList.remove('is-dragging');
+  };
+  orreryStage.addEventListener('pointerup', endDrag);
+  orreryStage.addEventListener('pointercancel', endDrag);
+}
+
 function bindEvents() {
   document.querySelectorAll('#main-nav [data-route]').forEach((btn) => {
     btn.addEventListener('click', () => {
       stopTour();
-      switchRoute(btn.dataset.route);
+      if (btn.dataset.route === 'system') returnToOrbitOverview();
+      else switchRoute(btn.dataset.route);
     });
   });
 
+  // All "← Back to Solar System" buttons across System, Journey, Compare, Quiz, Lab, About
+  backOverviewBtn?.addEventListener('click', () => returnToOrbitOverview());
+  document.querySelectorAll('[data-back-system]').forEach((btn) => {
+    btn.addEventListener('click', () => returnToOrbitOverview());
+  });
+
   document.getElementById('btn-play')?.addEventListener('click', () => {
+    state.pausedBeforeFocus = null;
     state.paused = !state.paused;
     updatePrefs({ paused: state.paused });
     syncToolbarLabels();
@@ -323,6 +596,7 @@ function bindEvents() {
     const idx = SPEED_STEPS.indexOf(state.speed);
     state.speed = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
     state.paused = false;
+    state.pausedBeforeFocus = null;
     updatePrefs({ speed: state.speed, paused: false });
     syncToolbarLabels();
     renderOrrery();
@@ -330,7 +604,9 @@ function bindEvents() {
 
   document.getElementById('btn-scale')?.addEventListener('click', () => {
     state.scaleMode = state.scaleMode === 'compressed' ? 'realistic' : 'compressed';
-    state.zoom = state.scaleMode === 'realistic' ? 0.55 : 1;
+    state.zoom = getDefaultZoom();
+    state.panX = 0;
+    state.panY = 0;
     updatePrefs({ scaleMode: state.scaleMode });
     syncToolbarLabels();
     renderOrrery();
@@ -369,7 +645,7 @@ function bindEvents() {
     state.journeyMode = !state.journeyMode;
     updatePrefs({ viewMode: state.journeyMode ? 'journey' : 'system' });
     syncToolbarLabels();
-    switchRoute('system');
+    switchRoute('system', { resetView: false });
   });
 
   document.getElementById('btn-tour')?.addEventListener('click', () => {
@@ -384,32 +660,33 @@ function bindEvents() {
   });
 
   document.getElementById('btn-zoom-in')?.addEventListener('click', () => {
-    state.zoom = Math.min(2.2, Number((state.zoom + 0.18).toFixed(2)));
-    renderOrrery();
+    state.zoom = clampZoom(state.zoom + 0.35);
+    applyTransformVars();
   });
   document.getElementById('btn-zoom-out')?.addEventListener('click', () => {
-    state.zoom = Math.max(0.32, Number((state.zoom - 0.18).toFixed(2)));
-    renderOrrery();
+    state.zoom = clampZoom(state.zoom - 0.35);
+    applyTransformVars();
   });
-  document.getElementById('btn-reset')?.addEventListener('click', () => {
-    stopTour();
-    state.zoom = state.scaleMode === 'realistic' ? 0.55 : 1;
-    closeDetail();
-    renderOrrery();
+  zoomSlider?.addEventListener('input', (e) => {
+    state.zoom = clampZoom(Number(e.target.value) / 100);
+    applyTransformVars();
   });
+  document.getElementById('btn-reset')?.addEventListener('click', () => returnToOrbitOverview());
 
-  // Smooth wheel zoom inside system viewport (Ctrl/Alt free, gentle bounds)
+  // Smooth wheel zoom inside system viewport (25% -> 450%)
   systemViewport?.addEventListener(
     'wheel',
     (e) => {
       if (state.route !== 'system' || state.journeyMode) return;
       e.preventDefault();
-      const delta = e.deltaY > 0 ? -0.1 : 0.1;
-      state.zoom = Math.min(2.2, Math.max(0.32, Number((state.zoom + delta).toFixed(2))));
-      renderOrrery();
+      const step = state.zoom >= 2 ? 0.25 : 0.14;
+      state.zoom = clampZoom(state.zoom + (e.deltaY > 0 ? -step : step));
+      applyTransformVars();
     },
     { passive: false }
   );
+
+  bindDragToPan();
 
   // Mobile nav drawer toggle
   const menuBtn = document.getElementById('btn-mobile-menu');
@@ -435,9 +712,14 @@ function bindEvents() {
       if (e.key !== 'Escape') return;
     }
 
-    if (e.key === 'Escape') {
-      stopTour();
-      if (state.selectedId) closeDetail();
+    if (e.key === 'Escape' || (e.key.toLowerCase() === 'r' && state.route === 'system')) {
+      returnToOrbitOverview();
+    } else if ((e.key === '+' || e.key === '=') && state.route === 'system' && !state.journeyMode) {
+      state.zoom = clampZoom(state.zoom + 0.35);
+      applyTransformVars();
+    } else if ((e.key === '-' || e.key === '_') && state.route === 'system' && !state.journeyMode) {
+      state.zoom = clampZoom(state.zoom - 0.35);
+      applyTransformVars();
     } else if (e.key === ' ') {
       if (state.route === 'system' && !state.journeyMode) {
         e.preventDefault();

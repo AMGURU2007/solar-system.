@@ -50,16 +50,21 @@
     <section class="app-view is-active" data-view="system" aria-label="Solar System explorer">
       <div id="system-viewport" class="system-viewport">
         <div class="system-hud-top">
-          <p id="scale-readout" class="hud-pill" aria-live="polite">Compressed √AU spacing · Neptune = 164.8× Earth</p>
+          <div class="hud-left-group">
+            <button type="button" id="btn-back-overview" class="btn-back-overview hidden" aria-label="Back to full Solar System orbit view">← Back to Solar System</button>
+            <p id="scale-readout" class="hud-pill" aria-live="polite">Compressed √AU spacing · Neptune = 164.8× Earth</p>
+          </div>
           <span id="fps-badge" class="hud-pill fps-pill" aria-label="Animation frame rate">60 FPS</span>
         </div>
 
         <div id="orrery-stage" class="orrery-stage" role="region" aria-label="Interactive orbiting planets"></div>
 
-        <div class="system-zoom-stack" role="group" aria-label="Zoom controls">
-          <button type="button" class="icon-btn" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
-          <button type="button" class="icon-btn" id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
-          <button type="button" class="icon-btn" id="btn-reset" title="Reset view (Esc)" aria-label="Reset view">↺</button>
+        <div class="system-zoom-stack" role="group" aria-label="Zoom and pan controls">
+          <span id="zoom-readout" class="zoom-readout" aria-live="polite">100%</span>
+          <button type="button" class="icon-btn" id="btn-zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
+          <input type="range" id="zoom-slider" class="zoom-slider" min="25" max="450" step="5" value="100" aria-label="3D zoom level" title="Drag to zoom completely in or out" />
+          <button type="button" class="icon-btn" id="btn-zoom-out" title="Zoom out (−)" aria-label="Zoom out">−</button>
+          <button type="button" class="icon-btn" id="btn-reset" title="Back to full Solar System view (Esc / R)" aria-label="Reset zoom and view">↺</button>
         </div>
 
         <div class="bottom-dock" role="region" aria-label="Orbit simulation controls">
@@ -84,22 +89,40 @@
 
     <!-- 2. COMPARE SCREEN -->
     <section class="app-view" data-view="compare" aria-label="Compare celestial bodies">
-      <div id="compare-root" class="page-wrap"></div>
+      <div class="page-wrap subpage-wrap">
+        <div class="subpage-back-row">
+          <button type="button" class="btn-back-overview" data-back-system>← Back to Solar System</button>
+        </div>
+        <div id="compare-root"></div>
+      </div>
     </section>
 
     <!-- 3. DYNAMIC DATASET-DRIVEN QUIZ SCREEN -->
     <section class="app-view" data-view="quiz" aria-label="Space quiz">
-      <div id="quiz-root" class="page-wrap"></div>
+      <div class="page-wrap subpage-wrap">
+        <div class="subpage-back-row">
+          <button type="button" class="btn-back-overview" data-back-system>← Back to Solar System</button>
+        </div>
+        <div id="quiz-root"></div>
+      </div>
     </section>
 
     <!-- 4. GRAVITY LAB, MISSION TIMELINE & SEARCHABLE FACTS -->
     <section class="app-view" data-view="lab" aria-label="Gravity calculator, mission timeline, and facts">
-      <div id="lab-root" class="page-wrap"></div>
+      <div class="page-wrap subpage-wrap">
+        <div class="subpage-back-row">
+          <button type="button" class="btn-back-overview" data-back-system>← Back to Solar System</button>
+        </div>
+        <div id="lab-root"></div>
+      </div>
     </section>
 
     <!-- 5. ABOUT & ARCHITECTURE -->
     <section class="app-view" data-view="about" aria-label="About this project">
       <div class="page-wrap">
+        <div class="subpage-back-row">
+          <button type="button" class="btn-back-overview" data-back-system>← Back to Solar System</button>
+        </div>
         <div class="section-head">
           <div>
             <p class="eyebrow">Semester III JavaScript Capstone Project</p>
